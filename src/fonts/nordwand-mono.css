@@ -1,0 +1,111 @@
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-thin.woff2') format('woff2');
+    font-weight: 100;
+    font-display: swap;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-thin-italic.woff2') format('woff2');
+    font-weight: 100;
+    font-display: swap;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-extra-light.woff2') format('woff2');
+    font-weight: 200;
+    font-display: swap;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-extra-light-italic.woff2') format('woff2');
+    font-weight: 200;
+    font-display: swap;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-light.woff2') format('woff2');
+    font-weight: 300;
+    font-display: swap;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-light-italic.woff2') format('woff2');
+    font-weight: 300;
+    font-display: swap;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-regular.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-italic.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-medium.woff2') format('woff2');
+    font-weight: 500;
+    font-display: swap;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-medium-italic.woff2') format('woff2');
+    font-weight: 500;
+    font-display: swap;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-semi-bold.woff2') format('woff2');
+    font-weight: 600;
+    font-display: swap;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-semi-bold-italic.woff2') format('woff2');
+    font-weight: 600;
+    font-display: swap;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-bold.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Nordwand Mono';
+    src: url('/fonts/nordwand/nordwand-mono-bold-italic.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+    font-style: italic;
+}

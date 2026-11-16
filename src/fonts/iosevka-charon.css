@@ -1,0 +1,63 @@
+@font-face {
+    font-family: 'Iosevka Charon';
+    src: url('/fonts/iosevka-charon/iosevka-charon-light.woff2') format('woff2');
+    font-weight: 300;
+    font-display: swap;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Iosevka Charon';
+    src: url('/fonts/iosevka-charon/iosevka-charon-light-italic.woff2') format('woff2');
+    font-weight: 300;
+    font-display: swap;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: 'Iosevka Charon';
+    src: url('/fonts/iosevka-charon/iosevka-charon.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Iosevka Charon';
+    src: url('/fonts/iosevka-charon/iosevka-charon-italic.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: 'Iosevka Charon';
+    src: url('/fonts/iosevka-charon/iosevka-charon-medium.woff2') format('woff2');
+    font-weight: 500;
+    font-display: swap;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Iosevka Charon';
+    src: url('/fonts/iosevka-charon/iosevka-charon-medium-italic.woff2') format('woff2');
+    font-weight: 500;
+    font-display: swap;
+    font-style: italic;
+}
+
+@font-face {
+    font-family: 'Iosevka Charon';
+    src: url('/fonts/iosevka-charon/iosevka-charon-bold.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Iosevka Charon';
+    src: url('/fonts/iosevka-charon/iosevka-charon-bold-italic.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+    font-style: italic;
+}
