@@ -1,13 +1,76 @@
-import { useEffect, useState } from 'react'
+import { observable } from '@legendapp/state'
+import { observer, useValue } from '@legendapp/state/react'
+import { useEffect, useRef, useState } from 'react'
+import { ulid } from 'ulid'
+
 import './app.css'
 
+type InputEvent = {
+    id: string
+    key: string
+    moment: number
+    time: string
+}
+const inputs$ = observable({
+    items: [] as InputEvent[],
+    callbacks: [] as ((event: InputEvent) => void)[],
+    register: (callback: (event: InputEvent) => void): (() => void) => {
+        const id = inputs$.callbacks.length
+        inputs$.callbacks.push(callback)
+        const cb = inputs$.callbacks[id]
+        return () => cb?.delete()
+    },
+    push: (event: InputEvent) => {
+        inputs$.items.push(event)
+        for (const callback of inputs$.callbacks.get()) {
+            callback(event)
+        }
+    },
+})
+const register = () => {
+    globalThis.addEventListener('keydown', (event: KeyboardEvent) => {
+        const moment = globalThis.performance.now()
+        const time = new Date().toISOString()
+        console.log(event, time)
+        inputs$.push({ id: ulid(), key: event.key, moment, time })
+    })
+}
+
+const useEffectOnce = (effect: React.EffectCallback, deps?: React.DependencyList) => {
+    const ranRef = useRef(false)
+    useEffect(() => {
+        if (ranRef.current) return
+        ranRef.current = true
+        effect()
+        // eslint-disable-next-line @eslint-react/exhaustive-deps
+    }, [...(deps ?? []), effect])
+}
+
 export const App = () => {
+    useEffectOnce(() => {
+        register()
+    }, [])
     return (
         <div id="app">
+            <EventList />
             <TickerContext />
         </div>
     )
 }
+
+const EventList = observer(() => {
+    const list = useValue(inputs$.items)
+    return (
+        <div className="event-list">
+            {list.map((value) => (
+                <div key={value.id} className="event">
+                    <div className="time">{value.time.slice(11, -1)}</div>
+                    <div className="key">{value.key}</div>
+                </div>
+            ))}
+        </div>
+    )
+})
 
 const TickerContext = () => {
     const [pos, setPos] = useState(0)

@@ -37,3 +37,26 @@
         background: rgba(100, 100, 100, 0.35);
     }
 }
+
+.event-list {
+    display: flex;
+    flex-direction: column;
+    font-family: "Iosevka";
+    font-size: 0.925rem;
+
+    .event {
+        display: flex;
+        flex-direction: row;
+        gap: 6px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+        padding: 2px 6px;
+
+        .time {
+            opacity: 0.2;
+        }
+
+        .key {
+            font-weight: 700;
+        }
+    }
+}
