@@ -27,6 +27,7 @@ const inputs$ = observable({
         return () => cb?.delete()
     },
     push: (event: InputEvent) => {
+        const supportsOnlyKeyDown = event.key === 'CapsLock'
         if (event.state === 'release') {
             const id = inputs$.active.get().findIndex((element) => element.key === event.key)
             if (id !== -1) {
@@ -34,7 +35,7 @@ const inputs$ = observable({
             } else {
                 console.warn(`keyup of ${event.key} without prior keydown`)
             }
-        } else {
+        } else if (!supportsOnlyKeyDown) {
             if (inputs$.active.get().some((element) => element.key === event.key)) {
                 if (inputs$.config.ignoreRetrigger.get()) {
                     return
@@ -50,7 +51,11 @@ const inputs$ = observable({
             callback(event)
         }
     },
+    clearActives: () => {
+        inputs$.active.splice(0)
+    },
 })
+
 const register = () => {
     globalThis.addEventListener('keydown', (event: KeyboardEvent) => {
         const moment = globalThis.performance.now()
@@ -61,6 +66,9 @@ const register = () => {
         const moment = globalThis.performance.now()
         const time = new Date().toISOString()
         inputs$.push({ id: ulid(), key: event.key, state: 'release', moment, time })
+    })
+    globalThis.window.addEventListener('blur', () => {
+        inputs$.clearActives()
     })
 }
 
