@@ -1,5 +1,5 @@
 import { observable } from '@legendapp/state'
-import { observer, useValue } from '@legendapp/state/react'
+import { useValue } from '@legendapp/state/react'
 import { useEffect, useRef, useState } from 'react'
 import { ulid } from 'ulid'
 
@@ -8,12 +8,18 @@ import './app.css'
 type InputEvent = {
     id: string
     key: string
+    state: 'press' | 'release'
     moment: number
     time: string
 }
+type InputConfig = {
+    ignoreRetrigger: boolean
+}
 const inputs$ = observable({
     items: [] as InputEvent[],
+    active: [] as InputEvent[],
     callbacks: [] as ((event: InputEvent) => void)[],
+    config: { ignoreRetrigger: true } as InputConfig,
     register: (callback: (event: InputEvent) => void): (() => void) => {
         const id = inputs$.callbacks.length
         inputs$.callbacks.push(callback)
@@ -21,6 +27,24 @@ const inputs$ = observable({
         return () => cb?.delete()
     },
     push: (event: InputEvent) => {
+        if (event.state === 'release') {
+            const id = inputs$.active.get().findIndex((element) => element.key === event.key)
+            if (id !== -1) {
+                inputs$.active[id]?.delete()
+            } else {
+                console.warn(`keyup of ${event.key} without prior keydown`)
+            }
+        } else {
+            if (inputs$.active.get().some((element) => element.key === event.key)) {
+                if (inputs$.config.ignoreRetrigger.get()) {
+                    return
+                }
+                console.warn(`repeated keydown of ${event.key} without keyup`)
+            } else {
+                inputs$.active.push(event)
+            }
+        }
+        console.debug(event)
         inputs$.items.push(event)
         for (const callback of inputs$.callbacks.get()) {
             callback(event)
@@ -31,8 +55,12 @@ const register = () => {
     globalThis.addEventListener('keydown', (event: KeyboardEvent) => {
         const moment = globalThis.performance.now()
         const time = new Date().toISOString()
-        console.log(event, time)
-        inputs$.push({ id: ulid(), key: event.key, moment, time })
+        inputs$.push({ id: ulid(), key: event.key, state: 'press', moment, time })
+    })
+    globalThis.addEventListener('keyup', (event: KeyboardEvent) => {
+        const moment = globalThis.performance.now()
+        const time = new Date().toISOString()
+        inputs$.push({ id: ulid(), key: event.key, state: 'release', moment, time })
     })
 }
 
@@ -58,8 +86,8 @@ export const App = () => {
     )
 }
 
-const EventList = observer(() => {
-    const list = useValue(inputs$.items)
+const EventList = () => {
+    const list = useValue(() => inputs$.items.get().filter((event) => event.state === 'press'))
     return (
         <div className="event-list">
             {list.map((value) => (
@@ -70,7 +98,7 @@ const EventList = observer(() => {
             ))}
         </div>
     )
-})
+}
 
 const TickerContext = () => {
     const [pos, setPos] = useState(0)
@@ -85,7 +113,7 @@ const TickerContext = () => {
             last = now
             const pos = ((span / 2) % 1000) / 1000
 
-            console.log('p', span, delta, pos)
+            // console.log('p', span, delta, pos)
 
             setPos(pos)
             id = setTimeout(a, 1) as unknown as number
