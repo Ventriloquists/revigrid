@@ -1,0 +1,46 @@
+# Architecture
+
+revigrid is a lockpicking game disguised as a glyph-alignment grid. Shift columns until the selection row matches the target sequence, then turn the key.
+
+## Layers
+
+| Layer   | Path        | Responsibility                                                                                    |
+| ------- | ----------- | ------------------------------------------------------------------------------------------------- |
+| Data    | `src/game/data.ts`       | All tunables: glyph sets, palette, hands, ranks, costs, timings. Balance changes go here. |
+| Rules   | `src/game/rules.ts`      | Pure functions: lock generation, hand evaluation, settlement.                         |
+| State   | `src/game/store.ts`      | legend-state observables: persisted `meta$`, per-lock `round$`, view-only `ui$`.     |
+| Control | `src/game/controller.ts` | The phase × intent transition table. This is the only writer of game state.       |
+| FX      | `src/fx/`                | Director maps game events to imperative motion, procedural audio, and particles.   |
+| UI      | `src/ui/`                | React renders structure only. It doesn't render per frame.                        |
+
+The controller emits typed `GameEvent`s on `bus`. Presentation subscribes and never mutates game state. The only exception is `ui$.display`: the lagging wallet readout that reward flyers advance.
+
+## Phase machine
+
+`boot → dealing → play ⇄ paused → turning → results ⇄ shop → dealing …`
+
+Each phase lists the intents it accepts in `transitions` (`controller.ts`). Any intent a phase doesn't list is ignored. `any` is the fallback.
+
+## Visual truth vs. logical truth
+
+The logical column offsets change as soon as a key is pressed. The visible "set" and "armed" states change only when a strip comes to rest (`lock-view.ts`, `SNAP`). That way pin chimes, highlights, and the armed glow land on the ratchet impact instead of on the keypress. A turn is checked against logical state, so a turn pressed during the last ratchet still counts.
+
+## Visual language
+
+Everything lives on one machine (`ui/machine.tsx`), and the lock is the metaphor for each part. Each column has a pin tumbler that snaps to the shear line when the column is set. The selection row is a single slot cut across the whole reel bay, and the reel ends are visible as hatched housing. Turning rotates a keyhole plate. Results print out as a ticket. All of this sits on a light, hairline-bordered, pastel base, with depth coming from hard offset shadows and recessed panels instead of rounded corners.
+
+## Audio
+
+All sound is synthesized on the fly with raw Web Audio: filtered noise bursts, modal bell partials, and pitch-dropped thumps. There are no samples. Impact sounds are scheduled at `press + animation duration − output latency`, so each click lands on the frame where the motion stops. Columns have their own pentatonic pitch and stereo position.
+
+## Performance acceptance
+
+A change that touches the runtime path is accepted only if all of these hold:
+
+1. **Idle is free.** `requestAnimationFrame` callbacks per second must be 0 on the boot, results, and shop screens when no particles or tweens are alive. The single ticker in `motion.ts` sleeps when it has no tasks.
+2. **Input doesn't reconcile.** Shifting and cursor moves cause zero DOM child mutations inside `.lock`. They only write `transform` and attributes. Measure this with a `MutationObserver` on `.lock` during rapid input.
+3. **Compositor-only motion.** Looping CSS animations may only change `transform` or `opacity`. Glow pulses fade in a pseudo-element that already has its shadow; they never animate `box-shadow`. Per-frame writes are limited to `transform` and canvas drawing. The live clock is the only per-frame text change. It's written only when its string changes, and it sits in a `contain: strict` box. Baseline during play: about 0.06 ms of layout and 0.2 ms of style recalculation per frame, measured with CDP `Performance.getMetrics`.
+4. **Bounded allocation.** Particles use fixed struct-of-arrays pools (`MAX`), and audio nodes are released after each voice stops.
+5. **Verify in a real trace.** Record a Chrome Performance trace of about 10 seconds of rapid play. It must have no long tasks over 50 ms, and no layout or style recalculation per frame outside of deal, turn, and overlay transitions.
+
+Functional tests passing and clean console logs are not enough to accept a change.
