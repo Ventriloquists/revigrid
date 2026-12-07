@@ -43,6 +43,8 @@ const session = {
     guardUntil: 0,
     /** The window lost focus during a deal; play opens paused instead of running unattended. */
     away: false,
+    /** A live round to restore on shop exit; a purchase invalidates it. */
+    shopReturn: null as 'play' | 'paused' | null,
 }
 const later = (ms: number, fn: () => void) => {
     clearTimeout(session.timer)
@@ -199,7 +201,8 @@ const buy = (index = ui$.shop.peek()) => {
         return bus.emit({ type: 'nav', index, dir: index > current ? 1 : -1 })
     }
     if (item.kind === 'extend') {
-        if (!extend()) bus.emit({ type: 'denied', index })
+        if (extend()) session.shopReturn = null
+        else bus.emit({ type: 'denied', index })
         return
     }
     if (item.kind === 'reset') {
@@ -208,6 +211,7 @@ const buy = (index = ui$.shop.peek()) => {
             return bus.emit({ type: 'reset', armed: true })
         }
         meta$.set({ ...freshMeta(), muted: meta$.muted.peek() })
+        session.shopReturn = null
         ui$.results.set(null)
         ui$.resetArmed.set(false)
         voidInflight()
@@ -216,6 +220,7 @@ const buy = (index = ui$.shop.peek()) => {
     }
     const colors = meta$.colors.peek()
     if (item.owned || !canAfford(colors, item.cost)) return bus.emit({ type: 'denied', index })
+    session.shopReturn = null
     let glyphs: string[] = []
     batch(() => {
         for (const color of COLORS) meta$.colors[color].set((value) => value - (item.cost[color] ?? 0))
@@ -227,6 +232,10 @@ const buy = (index = ui$.shop.peek()) => {
 }
 
 const open = () => {
+    if (ui$.phase.peek() === 'dealing') begin()
+    const phase = ui$.phase.peek()
+    session.shopReturn = phase === 'play' || phase === 'paused' ? phase : null
+    if (phase === 'play') round$.pausedAt.set(performance.now())
     syncDisplay()
     ui$.resetArmed.set(false)
     setPhase('shop')
@@ -235,7 +244,9 @@ const open = () => {
 
 const close = () => {
     ui$.resetArmed.set(false)
-    if (ui$.results.peek()) setPhase('results')
+    if (session.shopReturn === 'play') resume()
+    else if (session.shopReturn === 'paused') setPhase('paused')
+    else if (ui$.results.peek()) setPhase('results')
     else deal()
     bus.emit({ type: 'shop', open: false })
 }
@@ -286,9 +297,9 @@ const transitions: Record<Phase, Partial<Record<Intent, Handler>>> = {
             deal()
         },
     },
-    dealing: early,
-    play: { ...steering, turn, back: pause },
-    paused: { any: resume },
+    dealing: { ...early, inventory: open },
+    play: { ...steering, turn, back: pause, inventory: open },
+    paused: { inventory: open, any: resume },
     turning: {},
     results: {
         turn: guarded(deal),

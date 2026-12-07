@@ -107,23 +107,21 @@ export const Backdrop = () => {
 
 /** `tap` is the intent a pointer press sends; hints without one are directional and display-only. */
 type Hint = [keys: string, label: string, intents: string, tap?: Intent]
+const INVENTORY: Hint = ['i', 'inventory', 'inventory', 'inventory']
 const STEER: Hint[] = [
     ['← →', 'column', 'left right select'],
     ['↑ ↓', 'shift', 'up down'],
     ['space', 'turn', 'turn', 'turn'],
     ['esc', 'pause', 'back', 'back'],
+    INVENTORY,
 ]
 const HINTS: Record<Phase, Hint[]> = {
     boot: [['any key', 'begin', 'any', 'any']],
     dealing: STEER,
     play: STEER,
-    paused: [['any key', 'resume', 'any', 'any']],
+    paused: [['any key', 'resume', 'any', 'any'], INVENTORY],
     turning: [],
-    results: [
-        ['space', 'next', 'turn confirm', 'confirm'],
-        ['e', 'extend', 'extend', 'extend'],
-        ['i', 'inventory', 'inventory', 'inventory'],
-    ],
+    results: [['space', 'next', 'turn confirm', 'confirm'], ['e', 'extend', 'extend', 'extend'], INVENTORY],
     shop: [
         ['← → ↑ ↓', 'browse', 'left right up down'],
         ['enter', 'acquire', 'confirm turn select', 'confirm'],

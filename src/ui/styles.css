@@ -573,8 +573,8 @@ body {
     animation: none;
 }
 
-/* The clock is halted while paused, so the lock is hidden to keep pausing from becoming free planning time. */
-.app[data-phase='paused'] :is(.col__strip, .tcell__glyph, .hands) {
+/* Hide the lock while the clock is halted so browsing and pausing aren't free planning time. */
+.app:is([data-phase='paused'], [data-phase='shop']) :is(.col__strip, .tcell__glyph, .hands) {
     visibility: hidden;
 }
 
