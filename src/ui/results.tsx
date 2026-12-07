@@ -1,7 +1,7 @@
 import { useValue } from '@legendapp/state/react'
 import { AnimatePresence, motion } from 'motion/react'
 
-import { HandChip, Key } from './hud.tsx'
+import { Action, HandChip } from './hud.tsx'
 
 import { extendCost } from '@/game/rules.ts'
 import { meta$, ui$ } from '@/game/store.ts'
@@ -61,7 +61,12 @@ export const Results = () => {
                                 <dt>time</dt>
                                 <dd>
                                     {seconds(results.time)}s <span className="dim">/ par {seconds(results.par)}s</span>
-                                    {results.jams > 0 && <span className="bad"> · {results.jams} jam</span>}
+                                    {results.jams > 0 && (
+                                        <span className="bad">
+                                            {' '}
+                                            · {results.jams} {results.jams === 1 ? 'jam' : 'jams'}
+                                        </span>
+                                    )}
                                 </dd>
                             </motion.div>
                             <motion.div variants={line}>
@@ -109,23 +114,29 @@ export const Results = () => {
                         </motion.div>
                     )}
                     <footer className="results__actions">
-                        <span>
-                            <Key>space</Key> next lock
-                        </span>
+                        <Action intent="confirm" keys="space">
+                            next lock
+                        </Action>
                         {cost !== null && (
-                            <span className="results__extend" data-extend-hint data-ready={bits >= cost || undefined}>
-                                <Key>e</Key> extend → {length + 1}
+                            <Action
+                                intent="extend"
+                                keys="e"
+                                className="results__extend"
+                                data-extend-hint
+                                data-ready={bits >= cost || undefined}
+                            >
+                                extend → {length + 1}
                                 <span className="meter">
                                     <span style={{ transform: `scaleX(${Math.min(1, bits / cost)})` }} />
                                 </span>
                                 <span className="dim">
                                     {Math.min(bits, cost)}/{cost}b
                                 </span>
-                            </span>
+                            </Action>
                         )}
-                        <span>
-                            <Key>i</Key> inventory
-                        </span>
+                        <Action intent="inventory" keys="i">
+                            inventory
+                        </Action>
                     </footer>
                 </motion.div>
             )}

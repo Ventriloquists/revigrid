@@ -9,7 +9,8 @@
     },
     "packageManager": "pnpm@12.18.0",
     "scripts": {
-        "start": "vite"
+        "start": "vite",
+        "build": "vite build --base=./"
     },
     "dependencies": {
         "@legendapp/state": "3.0.0-beta.48",

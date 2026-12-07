@@ -241,6 +241,28 @@ body {
     padding: 3px 6px;
 }
 
+.action {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 6px;
+    margin: -3px -6px;
+    font: inherit;
+    color: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    background: none;
+    border: 0;
+
+    &:hover {
+        background: rgb(43 46 53 / 0.05);
+    }
+
+    &.hint {
+        margin: 0;
+    }
+}
+
 .pool {
     display: flex;
     gap: 8px;
@@ -442,6 +464,19 @@ body {
     }
 }
 
+.gauge__best {
+    position: absolute;
+    top: 3px;
+    left: calc(14px + (100% - 28px) * var(--at));
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    border-top: 5px solid var(--amber-fg);
+    border-right: 4px solid transparent;
+    border-left: 4px solid transparent;
+    transform: translateX(-50%);
+}
+
 .gauge__labels {
     position: relative;
     height: 14px;
@@ -536,6 +571,11 @@ body {
 .app:not([data-phase='play'], [data-phase='dealing']) .screen__caret {
     opacity: 0;
     animation: none;
+}
+
+/* The clock is halted while paused, so the lock is hidden to keep pausing from becoming free planning time. */
+.app[data-phase='paused'] :is(.col__strip, .tcell__glyph, .hands) {
+    visibility: hidden;
 }
 
 /* reel bay */
@@ -1137,8 +1177,9 @@ body {
 .results__actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 12px;
     align-items: center;
+    justify-content: space-between;
     padding: 8px 14px 10px;
     font-size: 12px;
     border-top: 1px dashed var(--ui-line-strong);
@@ -1168,7 +1209,7 @@ body {
 .meter {
     position: relative;
     display: inline-block;
-    width: 60px;
+    width: 52px;
     height: 5px;
     overflow: hidden;
     background: var(--ui-line);
@@ -1516,9 +1557,13 @@ body {
 }
 
 @media (max-width: 720px) {
-    .statusbar__hints,
     .plate--dim,
     .backdrop {
+        display: none;
+    }
+
+    /* Touch keeps only the hints with no on-screen equivalent. */
+    .statusbar__hints .hint:not([data-hint='mute'], [data-hint='back']) {
         display: none;
     }
 

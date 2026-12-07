@@ -1,7 +1,7 @@
 import { useValue } from '@legendapp/state/react'
 import { motion } from 'motion/react'
 
-import { Key } from './hud.tsx'
+import { Action, Key } from './hud.tsx'
 
 import { COLORS, LENGTH, type Cost } from '@/game/data.ts'
 import { dispatch, shopItems, type ShopItem } from '@/game/controller.ts'
@@ -135,12 +135,12 @@ export const Shop = () => {
                     <span>
                         <Key>← → ↑ ↓</Key>browse
                     </span>
-                    <span>
-                        <Key>enter</Key>acquire
-                    </span>
-                    <span>
-                        <Key>esc</Key>close
-                    </span>
+                    <Action intent="confirm" keys="enter">
+                        acquire
+                    </Action>
+                    <Action intent="back" keys="esc">
+                        close
+                    </Action>
                 </footer>
             </motion.section>
         </motion.div>

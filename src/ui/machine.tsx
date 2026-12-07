@@ -4,11 +4,11 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { HandChip, Key } from './hud.tsx'
 import { Results } from './results.tsx'
 
-import { COLUMN, PALETTE, RANKS, type Tint } from '@/game/data.ts'
+import { COLUMN, PALETTE, RANKS } from '@/game/data.ts'
 import { dispatch } from '@/game/controller.ts'
 import { evaluateHands, streakFactor, type Cell } from '@/game/rules.ts'
 import { meta$, round$, ui$ } from '@/game/store.ts'
-import { lockView } from '@/fx/lock-view.ts'
+import { lockView, restRow$ } from '@/fx/lock-view.ts'
 import { columnGestures } from '@/input/input.ts'
 
 /** The gauge spans twice the par time; rank zones are painted from the rank table. */
@@ -59,11 +59,16 @@ const Head = () => {
 
 const Gauge = () => {
     const par = useValue(() => round$.par.get())
+    const best = useValue((): number | undefined => meta$.best[meta$.length.get()]!.get())
+    const bestAt = par && best !== undefined ? Math.min(1, best / (par * GAUGE_SPAN)) : null
     return (
         <div className="gauge" data-par>
             <div className="gauge__track" style={{ background: zones.background }}>
                 <div className="gauge__spent" data-par-fill />
             </div>
+            {bestAt !== null && (
+                <div className="gauge__best" style={{ '--at': bestAt } as React.CSSProperties} title="personal best" />
+            )}
             <div className="gauge__marker" data-par-marker />
             <div className="gauge__labels">
                 {zones.stops.map((stop) => (
@@ -155,17 +160,8 @@ const Bay = () => {
 }
 
 const HandLine = () => {
-    const key = useValue(() => {
-        const round = round$.get()
-        if (!round) return ''
-        return round.columns
-            .map((column, i) => {
-                const cell = column[round.offsets[i]!]!
-                return cell.glyph === round.target[i] ? cell.tint : '-'
-            })
-            .join(',')
-    })
-    const hits = useMemo(() => (key ? evaluateHands(key.split(',').map((tint) => (tint === '-' ? null : (tint as Tint)))) : []), [key])
+    const row = useValue(restRow$)
+    const hits = useMemo(() => evaluateHands(row), [row])
     return (
         <div className="hands">
             <span className="hands__label">hand</span>

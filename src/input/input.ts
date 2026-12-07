@@ -1,5 +1,5 @@
 import { TIMING } from '@/game/data.ts'
-import { dispatch, interrupt, type Intent } from '@/game/controller.ts'
+import { dispatch, interrupt, present, type Intent } from '@/game/controller.ts'
 
 const BINDINGS: Record<string, Intent> = {
     ArrowLeft: 'left',
@@ -40,13 +40,16 @@ export const installInput = () => {
         dispatch(intent)
     }
     const onBlur = () => interrupt()
-    const onVisibility = () => document.hidden && interrupt()
+    const onFocus = () => present()
+    const onVisibility = () => (document.hidden ? interrupt() : present())
     addEventListener('keydown', onKey)
     addEventListener('blur', onBlur)
+    addEventListener('focus', onFocus)
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
         removeEventListener('keydown', onKey)
         removeEventListener('blur', onBlur)
+        removeEventListener('focus', onFocus)
         document.removeEventListener('visibilitychange', onVisibility)
     }
 }

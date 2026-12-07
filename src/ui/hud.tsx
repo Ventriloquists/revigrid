@@ -2,11 +2,34 @@ import { useValue } from '@legendapp/state/react'
 import { useMemo, type ReactNode } from 'react'
 
 import { COLORS, PALETTE, type Tint } from '@/game/data.ts'
-import { pendingGlyphs } from '@/game/controller.ts'
+import { dispatch, pendingGlyphs, type Intent } from '@/game/controller.ts'
 import type { HandHit } from '@/game/rules.ts'
 import { meta$, ui$, type Phase } from '@/game/store.ts'
 
 export const Key = ({ children }: { children: ReactNode }) => <kbd className="key">{children}</kbd>
+
+/** A key hint that also works by pointer. It never takes focus, so Space/Enter can't re-trigger it. */
+export const Action = ({
+    intent,
+    keys,
+    children,
+    ...rest
+}: { intent: Intent; keys: string; children: ReactNode } & React.HTMLAttributes<HTMLButtonElement> &
+    Record<`data-${string}`, unknown>) => (
+    <button
+        type="button"
+        tabIndex={-1}
+        {...rest}
+        className={`action ${rest.className ?? ''}`}
+        onPointerDown={(event) => {
+            event.preventDefault()
+            dispatch(intent)
+        }}
+    >
+        <Key>{keys}</Key>
+        {children}
+    </button>
+)
 
 export const HandChip = ({ hit }: { hit: HandHit }) => (
     <span className="chip" data-tint={hit.tint}>
@@ -82,28 +105,29 @@ export const Backdrop = () => {
     )
 }
 
-type Hint = [keys: string, label: string, intents: string]
+/** `tap` is the intent a pointer press sends; hints without one are directional and display-only. */
+type Hint = [keys: string, label: string, intents: string, tap?: Intent]
 const STEER: Hint[] = [
     ['← →', 'column', 'left right select'],
     ['↑ ↓', 'shift', 'up down'],
-    ['space', 'turn', 'turn'],
-    ['esc', 'pause', 'back'],
+    ['space', 'turn', 'turn', 'turn'],
+    ['esc', 'pause', 'back', 'back'],
 ]
 const HINTS: Record<Phase, Hint[]> = {
-    boot: [['any key', 'begin', 'any']],
+    boot: [['any key', 'begin', 'any', 'any']],
     dealing: STEER,
     play: STEER,
-    paused: [['any key', 'resume', 'any']],
+    paused: [['any key', 'resume', 'any', 'any']],
     turning: [],
     results: [
-        ['space', 'next', 'turn confirm'],
-        ['e', 'extend', 'extend'],
-        ['i', 'inventory', 'inventory'],
+        ['space', 'next', 'turn confirm', 'confirm'],
+        ['e', 'extend', 'extend', 'extend'],
+        ['i', 'inventory', 'inventory', 'inventory'],
     ],
     shop: [
         ['← → ↑ ↓', 'browse', 'left right up down'],
-        ['enter', 'acquire', 'confirm turn select'],
-        ['esc', 'close', 'back inventory'],
+        ['enter', 'acquire', 'confirm turn select', 'confirm'],
+        ['esc', 'close', 'back inventory', 'back'],
     ],
 }
 
@@ -119,16 +143,21 @@ export const Footer = () => {
     return (
         <footer className="statusbar">
             <div className="statusbar__hints">
-                {HINTS[phase].map(([keys, label, intents]) => (
-                    <span key={label} className="hint" data-hint={intents}>
-                        <Key>{keys}</Key>
-                        {label}
-                    </span>
-                ))}
-                <span className="hint" data-hint="mute">
-                    <Key>m</Key>
+                {HINTS[phase].map(([keys, label, intents, tap]) =>
+                    tap ? (
+                        <Action key={label} intent={tap} keys={keys} className="hint" data-hint={intents}>
+                            {label}
+                        </Action>
+                    ) : (
+                        <span key={label} className="hint" data-hint={intents}>
+                            <Key>{keys}</Key>
+                            {label}
+                        </span>
+                    )
+                )}
+                <Action intent="mute" keys="m" className="hint" data-hint="mute">
                     {muted ? 'unmute' : 'mute'}
-                </span>
+                </Action>
             </div>
             <div className="pool">
                 <span className="pool__label">pool</span>

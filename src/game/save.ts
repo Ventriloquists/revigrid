@@ -24,6 +24,8 @@ const MetaSchema = z.object({
     jams: z.number().int().nonnegative(),
     best: z.record(z.string(), z.number()),
     muted: z.boolean(),
+    /** A lock was in play when the save was last written; reloading forfeits it like a jam. */
+    live: z.boolean().default(false),
 })
 export type Meta = z.infer<typeof MetaSchema>
 
@@ -40,6 +42,7 @@ export const freshMeta = (): Meta => ({
     jams: 0,
     best: {},
     muted: false,
+    live: false,
 })
 
 /** Remaps retired sets and drops glyphs no set provides anymore, topping the pool back up from owned sets. */
@@ -59,7 +62,7 @@ export const loadMeta = (): Meta => {
     try {
         const raw = globalThis.window.localStorage.getItem(KEY)
         const parsed = raw ? MetaSchema.safeParse(JSON.parse(raw)) : null
-        if (parsed?.success) return migrate(parsed.data)
+        if (parsed?.success) return migrate(parsed.data.live ? { ...parsed.data, streak: 0, live: false } : parsed.data)
         if (parsed) console.warn('discarding invalid save', parsed.error)
     } catch (error) {
         console.warn('unable to read save', error)
@@ -67,14 +70,22 @@ export const loadMeta = (): Meta => {
     return freshMeta()
 }
 
-const pending = { timer: 0 }
+const pending = { timer: 0, meta: null as Meta | null }
+
+/** Writes a debounced save immediately; called when the page may be discarded. */
+export const flushMeta = () => {
+    clearTimeout(pending.timer)
+    if (!pending.meta) return
+    try {
+        globalThis.window.localStorage.setItem(KEY, JSON.stringify(pending.meta))
+    } catch (error) {
+        console.warn('unable to write save', error)
+    }
+    pending.meta = null
+}
+
 export const saveMeta = (meta: Meta) => {
     clearTimeout(pending.timer)
-    pending.timer = setTimeout(() => {
-        try {
-            globalThis.window.localStorage.setItem(KEY, JSON.stringify(meta))
-        } catch (error) {
-            console.warn('unable to write save', error)
-        }
-    }, 250) as unknown as number
+    pending.meta = meta
+    pending.timer = setTimeout(flushMeta, 250) as unknown as number
 }

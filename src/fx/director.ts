@@ -6,7 +6,7 @@ import { centerOf, particles } from './particles.ts'
 import { COLORS, PALETTE, RANKS, TIMING, UI_COLORS, type ColorId } from '@/game/data.ts'
 import { bus, type GameEvent } from '@/game/events.ts'
 import { rankFor } from '@/game/rules.ts'
-import { addDisplay, elapsed, meta$, round$, syncDisplay, ui$, type Results } from '@/game/store.ts'
+import { elapsed, holdDisplay, meta$, round$, ui$, type Results } from '@/game/store.ts'
 
 const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)
 const after = (ms: number, fn: () => void) => {
@@ -75,34 +75,47 @@ lockView.hooks = {
 const dust = (at: { x: number; y: number }, angle: number, count = 5) =>
     particles.burst(at, { colors: ink, count, speed: 160, angle, spread: 1.4, size: 2.2, life: 0.35, gravity: 300 })
 
+type Lander = (chunk: number) => void
+const WALLET = ['bits', ...COLORS] as const
+/** Rewards are held out of the readout from the moment they're credited (turn) until their flyers land (reward). */
+const held: { landers: Record<(typeof WALLET)[number], Lander> | null } = { landers: null }
+const hold = (results: Results) =>
+    Object.fromEntries(WALLET.map((key) => [key, holdDisplay(key, key === 'bits' ? results.bits : results.colors[key])])) as Record<
+        (typeof WALLET)[number],
+        Lander
+    >
+
 const reward = (results: Results) => {
     const round = round$.peek()
-    if (!round) return syncDisplay()
+    const landers = held.landers ?? hold(results)
+    held.landers = null
+    if (!round) {
+        for (const key of WALLET) landers[key](Infinity)
+        return
+    }
     const cells = Array.from({ length: lockView.count }, (_, i) => lockView.column(i)?.selected)
     const quality = RANKS.findIndex((rank) => rank.id === results.rank.id)
     sfx.print(420)
     after(430, () => sfx.stamp(quality))
-    let pending = 0
     let coin = 0
     const launch = (key: ColorId | 'bits', amount: number, sources: number[], color: string, delay: number) => {
         if (amount <= 0) return
+        const land = landers[key]
         const hud = () => centerOf($(`[data-hud="${key}"]`))
         const n = Math.max(1, Math.min(key === 'bits' ? 18 : 10, Math.ceil(amount / (key === 'bits' ? 3 : 1))))
         let given = 0
         for (let k = 0; k < n; k++) {
             const chunk = k === n - 1 ? amount - given : Math.floor(amount / n)
             given += chunk
-            pending++
             const source = centerOf(cells[sources[k % sources.length]!])
             particles.fly(source, hud, color, {
                 delay: delay + k * 45,
                 dur: TIMING.flyer + Math.random() * 160,
                 arrive: () => {
-                    addDisplay(key, chunk)
+                    land(chunk)
                     sfx.coin(coin++, 0.35)
                     pulse($(`[data-hud="${key}"]`), 1.25)
                     particles.burst(hud(), { colors: key === 'bits' ? ink : tintColors(key), count: 3, speed: 90, size: 2, life: 0.3 })
-                    if (--pending === 0) syncDisplay()
                 },
             })
         }
@@ -117,7 +130,6 @@ const reward = (results: Results) => {
             delay += 140
         }
     }
-    if (pending === 0) syncDisplay()
     if (results.glyph) {
         after(700, () => {
             sfx.glyph()
@@ -189,6 +201,7 @@ const handlers: { [K in GameEvent['type']]?: (event: Extract<GameEvent, { type: 
         floatText(centerOf($('[data-clock]')), `+${(penalty / 1000).toFixed(1)}s`, UI_COLORS.bad)
     },
     turn: ({ results }) => {
+        held.landers = hold(results)
         const round = round$.peek()
         if (!round) return
         const count = round.columns.length

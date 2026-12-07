@@ -4,7 +4,7 @@ import { COLORS, PURCHASE_GRANT, SCORING, SETS, SHOP_COLUMNS, TIMING, type Cost,
 import { bus } from './events.ts'
 import { canAfford, extendCost, generateLock, settle, shuffle } from './rules.ts'
 import { freshMeta } from './save.ts'
-import { elapsed, meta$, round$, setPhase, syncDisplay, ui$, type Phase } from './store.ts'
+import { elapsed, meta$, round$, setPhase, syncDisplay, ui$, voidInflight, type Phase } from './store.ts'
 
 export type Intent =
     'left' | 'right' | 'up' | 'down' | 'turn' | 'confirm' | 'back' | 'inventory' | 'extend' | 'mute' | 'select' | 'any'
@@ -41,6 +41,8 @@ const session = {
     timer: 0,
     /** Blocks results input briefly after a turn so a held or doubled Space can't skip the payout. */
     guardUntil: 0,
+    /** The window lost focus during a deal; play opens paused instead of running unattended. */
+    away: false,
 }
 const later = (ms: number, fn: () => void) => {
     clearTimeout(session.timer)
@@ -67,10 +69,18 @@ const deal = () => {
         setPhase('dealing')
     })
     bus.emit({ type: 'deal', round })
-    later(dealDuration(meta.length), () => {
+    later(dealDuration(meta.length), begin)
+}
+
+/** Starts the clock: when the deal finishes, or earlier on the first input, so acting during the deal isn't free. */
+const begin = () => {
+    clearTimeout(session.timer)
+    batch(() => {
         round$.start.set(performance.now())
+        meta$.live.set(true)
         setPhase('play')
     })
+    if (session.away) pause()
 }
 
 const moveCursor = (dir: 1 | -1) => {
@@ -139,6 +149,7 @@ const turn = () => {
         meta$.streak.set(settlement.streak)
         meta$.bestStreak.set((value) => Math.max(value, settlement.streak))
         meta$.solved.set((value) => value + 1)
+        meta$.live.set(false)
         if (record) meta$.best[meta.length]!.set(time)
         if (settlement.rank.good) glyph = grantGlyphs(pendingGlyphs(), 1)[0] ?? null
     })
@@ -199,7 +210,7 @@ const buy = (index = ui$.shop.peek()) => {
         meta$.set({ ...freshMeta(), muted: meta$.muted.peek() })
         ui$.results.set(null)
         ui$.resetArmed.set(false)
-        syncDisplay()
+        voidInflight()
         bus.emit({ type: 'reset', armed: false })
         return close()
     }
@@ -257,6 +268,16 @@ const steering = {
     select,
 }
 
+const early = Object.fromEntries(
+    Object.entries(steering).map(([intent, handler]) => [
+        intent,
+        (arg?: number) => {
+            begin()
+            handler(arg)
+        },
+    ])
+)
+
 type Handler = (arg?: number) => void
 const transitions: Record<Phase, Partial<Record<Intent, Handler>>> = {
     boot: {
@@ -265,7 +286,7 @@ const transitions: Record<Phase, Partial<Record<Intent, Handler>>> = {
             deal()
         },
     },
-    dealing: steering,
+    dealing: early,
     play: { ...steering, turn, back: pause },
     paused: { any: resume },
     turning: {},
@@ -289,6 +310,7 @@ const transitions: Record<Phase, Partial<Record<Intent, Handler>>> = {
 }
 
 export const dispatch = (intent: Intent, arg?: number) => {
+    session.away = false
     bus.emit({ type: 'intent', intent })
     if (intent === 'mute') {
         meta$.muted.set((muted) => !muted)
@@ -299,5 +321,11 @@ export const dispatch = (intent: Intent, arg?: number) => {
 }
 
 export const interrupt = () => {
-    if (ui$.phase.peek() === 'play') pause()
+    const phase = ui$.phase.peek()
+    if (phase === 'play') pause()
+    else if (phase === 'dealing') session.away = true
+}
+
+export const present = () => {
+    session.away = false
 }

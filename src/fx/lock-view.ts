@@ -1,7 +1,12 @@
+import { observable } from '@legendapp/state'
+
 import { ease, Track } from './motion.ts'
 
 import { BUMP, COLUMN, TIMING, type Tint } from '@/game/data.ts'
 import type { Round } from '@/game/store.ts'
+
+/** Each column's pinned tint as last seen at rest (`null` = unset); view-only, so readouts land with the ratchet. */
+export const restRow$ = observable<(Tint | null)[]>([])
 
 type Hooks = {
     dealt: (round: Round) => void
@@ -15,7 +20,8 @@ const SNAP = 0.14
 
 class ColumnView {
     sel = -1
-    set = false
+    /** Tint of the pinned cell, `null` while the column is unset. */
+    tint: Tint | null = null
     lastShift = 0
     readonly track: Track
 
@@ -46,8 +52,10 @@ class ColumnView {
         this.el.style.setProperty('--offset', String(index))
         const cell = this.view.round!.columns[this.i]![index]!
         const set = cell.glyph === this.view.round!.target[this.i]
-        if (!silent && set === this.set) return
-        this.set = set
+        const tint = set ? cell.tint : null
+        // Adjacent instances of the target glyph stay set but swap tint, which still re-pins.
+        if (!silent && tint === this.tint) return
+        this.tint = tint
         this.el.toggleAttribute('data-set', set)
         this.target?.toggleAttribute('data-set', set)
         this.target?.style.setProperty('--tint', `var(--${cell.tint}-bg)`)
@@ -55,7 +63,11 @@ class ColumnView {
         if (silent) return
         if (set) this.view.hooks?.pin(this.i, cell.tint)
         else this.view.hooks?.unpin(this.i)
-        this.view.refreshArmed()
+        this.view.refresh()
+    }
+
+    get set() {
+        return this.tint !== null
     }
 
     get selected() {
@@ -89,6 +101,7 @@ class LockView {
             targets[i]?.removeAttribute('data-set')
             return new ColumnView(i, this, el, strip, cells, targets[i], round.height, round.offsets[i] ?? 0)
         })
+        restRow$.set(this.columns.map((view) => view.tint))
         this.cursorEl = root.querySelector<HTMLElement>('[data-cursor]')
         this.active = -1
         this.cursorTrack = new Track(round.cursor, this.applyCursor)
@@ -131,7 +144,8 @@ class LockView {
             )
     }
 
-    refreshArmed() {
+    refresh() {
+        restRow$.set(this.columns.map((view) => view.tint))
         const armed = this.columns.length > 0 && this.columns.every((view) => view.set)
         if (armed === this.armed) return
         this.armed = armed

@@ -134,8 +134,9 @@ class Field {
         })
     }
 
+    /** `arrive` always fires: immediately if the pool is exhausted, so wallet readouts can't stall. */
     fly(from: Point, to: () => Point, color: string, options: { delay?: number; dur?: number; arrive?: () => void } = {}) {
-        this.add(Kind.Flyer, from.x, from.y, (i) => {
+        const added = this.add(Kind.Flyer, from.x, from.y, (i) => {
             const end = to()
             const bend = (Math.random() - 0.5) * 240
             this.path[i] = {
@@ -149,6 +150,7 @@ class Field {
             this.delay[i] = (options.delay ?? 0) / 1000
             this.color[i] = color
         })
+        if (added < 0) options.arrive?.()
     }
 
     private remove(i: number) {

@@ -2,7 +2,7 @@ import { observable } from '@legendapp/state'
 
 import { COLORS, type ColorId, type Wallet } from './data.ts'
 import type { Lock, Settlement } from './rules.ts'
-import { loadMeta, saveMeta } from './save.ts'
+import { flushMeta, loadMeta, saveMeta } from './save.ts'
 
 export type Phase = 'boot' | 'dealing' | 'play' | 'paused' | 'turning' | 'results' | 'shop'
 
@@ -23,12 +23,24 @@ export type Display = Wallet & { bits: number }
 
 export const meta$ = observable(loadMeta())
 meta$.onChange(({ value }) => saveMeta(value))
+addEventListener('pagehide', flushMeta)
+document.addEventListener('visibilitychange', () => document.hidden && flushMeta())
 
 export const round$ = observable<Round | null>(null)
 
+/**
+ * Rewards already credited to `meta$` but still travelling to the HUD. The readout is always
+ * `meta − inflight`, so syncing mid-flight can't overshoot. `epoch` voids flyers from before a wipe.
+ */
+const inflight = { epoch: 0, amounts: { bits: 0, rose: 0, mint: 0, sky: 0, amber: 0 } as Display }
+
 const snapshot = (): Display => {
     const meta = meta$.peek()
-    return { bits: meta.bits, ...meta.colors }
+    const { amounts } = inflight
+    return {
+        bits: Math.max(0, meta.bits - amounts.bits),
+        ...(Object.fromEntries(COLORS.map((color) => [color, Math.max(0, meta.colors[color] - amounts[color])])) as Wallet),
+    }
 }
 
 export const ui$ = observable({
@@ -41,7 +53,24 @@ export const ui$ = observable({
 })
 
 export const syncDisplay = () => ui$.display.set(snapshot())
-export const addDisplay = (key: ColorId | 'bits', amount: number) => ui$.display[key].set((value) => value + amount)
+
+/** Marks `amount` as in flight and returns a lander that releases one chunk of it into the readout. */
+export const holdDisplay = (key: ColorId | 'bits', amount: number) => {
+    const { epoch } = inflight
+    inflight.amounts[key] += amount
+    syncDisplay()
+    return (chunk: number) => {
+        if (epoch !== inflight.epoch) return
+        inflight.amounts[key] = Math.max(0, inflight.amounts[key] - chunk)
+        syncDisplay()
+    }
+}
+
+export const voidInflight = () => {
+    inflight.epoch++
+    for (const key of Object.keys(inflight.amounts) as (keyof Display)[]) inflight.amounts[key] = 0
+    syncDisplay()
+}
 
 export const setPhase = (phase: Phase) => ui$.phase.set(phase)
 

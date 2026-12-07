@@ -13,7 +13,7 @@ revigrid is a lockpicking game disguised as a glyph-alignment grid. Shift column
 | FX      | `src/fx/`                | Director maps game events to imperative motion, procedural audio, and particles.   |
 | UI      | `src/ui/`                | React renders structure only. It doesn't render per frame.                        |
 
-The controller emits typed `GameEvent`s on `bus`. Presentation subscribes and never mutates game state. The only exception is `ui$.display`: the lagging wallet readout that reward flyers advance.
+The controller emits typed `GameEvent`s on `bus`. Presentation subscribes and never mutates game state. The only exception is `ui$.display`: the lagging wallet readout, always `meta − in-flight rewards`, which reward flyers release as they land so it can never overshoot.
 
 ## Phase machine
 
@@ -21,13 +21,17 @@ The controller emits typed `GameEvent`s on `bus`. Presentation subscribes and ne
 
 Each phase lists the intents it accepts in `transitions` (`controller.ts`). Any intent a phase doesn't list is ignored. `any` is the fallback.
 
+The clock starts when the deal finishes or on the first steering input during it, whichever comes first, so acting during the deal is never free. Pausing hides the lock (the clock is halted, so a visible lock would be free planning time). Losing focus during a deal opens play paused. A lock still live when the page goes away is forfeited on reload: the streak breaks as it would on a jam.
+
 ## Visual truth vs. logical truth
 
-The logical column offsets change as soon as a key is pressed. The visible "set" and "armed" states change only when a strip comes to rest (`lock-view.ts`, `SNAP`). That way pin chimes, highlights, and the armed glow land on the ratchet impact instead of on the keypress. A turn is checked against logical state, so a turn pressed during the last ratchet still counts.
+The logical column offsets change as soon as a key is pressed. The visible "set" and "armed" states change only when a strip comes to rest (`lock-view.ts`, `SNAP`). That way pin chimes, highlights, the armed glow, and the hand readout (`restRow$`) land on the ratchet impact instead of on the keypress. A turn is checked against logical state, so a turn pressed during the last ratchet still counts.
 
 ## Visual language
 
 Everything lives on one machine (`ui/machine.tsx`), and the lock is the metaphor for each part. Each column has a pin tumbler that snaps to the shear line when the column is set. The selection row is a single slot cut across the whole reel bay, and the reel ends are visible as hatched housing. Turning rotates a keyhole plate. Results print out as a ticket. All of this sits on a light, hairline-bordered, pastel base, with depth coming from hard offset shadows and recessed panels instead of rounded corners.
+
+Every key hint that maps to a single intent is also an `Action` button (`ui/hud.tsx`), so the whole loop is playable by pointer and touch. Actions dispatch on `pointerdown` and never take focus, so keyboard input can't trigger them twice.
 
 ## Audio
 
