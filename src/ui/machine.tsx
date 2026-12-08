@@ -206,9 +206,11 @@ export const Machine = () => (
     <section className="machine">
         <Head />
         <Gauge />
-        <Screen />
-        <div className="machine__bay">
-            <Bay />
+        <div className="machine__reels">
+            <Screen />
+            <div className="machine__bay">
+                <Bay />
+            </div>
         </div>
         <footer className="machine__foot">
             <HandLine />

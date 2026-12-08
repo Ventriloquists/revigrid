@@ -119,7 +119,8 @@ class LockView {
     }
 
     private readonly applyCursor = (x: number) => {
-        if (this.cursorEl) this.cursorEl.style.transform = `translate3d(calc(${x} * (100% + var(--gap))), 0, 0)`
+        if (this.cursorEl)
+            this.cursorEl.style.transform = `translate3d(calc(${x} * (var(--track-width, 100% - 8px) + var(--gap))), 0, 0)`
         const index = Math.round(x)
         if (index !== this.active && Math.abs(x - index) < 0.3) {
             delete this.columns[this.active]?.el.dataset.active

@@ -37,6 +37,8 @@ Everything lives on one machine (`ui/machine.tsx`), and the lock is the metaphor
 
 Every key hint that maps to a single intent is also an `Action` button (`ui/hud.tsx`), so the whole loop is playable by pointer and touch. Actions dispatch on `pointerdown` and never take focus, so keyboard input can't trigger them twice.
 
+On phones, targets and columns form a centered group with matching track widths. Spare space stays at the sides rather than between columns. The reel bay takes the height left by the controls. Square glyphs have a small gap between rows, with room for three complete glyphs at either end of the reel in portrait. In the landscape side-by-side layout, the available reel height determines the spacing: short bays allow two complete glyphs during an end bump, rising to three as more height becomes available.
+
 The header language selector is independent of the game save and phase machine. Tab reaches it on the start screen; Shift+Tab allows backward focus navigation during play. Arrow keys navigate its options, Enter selects, and Escape dismisses without changing the language or triggering a game action.
 
 ## Audio

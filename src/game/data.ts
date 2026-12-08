@@ -67,7 +67,7 @@ export const PURCHASE_GRANT = 2
 
 export const LENGTH = { min: 3, max: 8 }
 /** Inventory grid width; up/down navigation steps by a full row. */
-export const SHOP_COLUMNS = 4
+export const shopColumns = () => (matchMedia('(max-width: 520px)').matches ? 2 : 4)
 /** Bits required to extend the sequence to the keyed length. */
 export const EXTEND_COST: Record<number, number> = { 4: 80, 5: 220, 6: 480, 7: 900, 8: 1600 }
 

@@ -185,6 +185,8 @@ body {
     font-size: 12px;
     font-weight: 600;
 
+    b { font-weight: inherit; }
+    .language-picker__short { display: none; }
     [role='combobox'],
     [role='listbox'] {
         color: var(--ui-ink);
@@ -649,6 +651,10 @@ body {
 }
 
 /* reel bay */
+
+.machine__reels {
+    display: contents;
+}
 
 .machine__bay {
     position: relative;
@@ -1476,6 +1482,14 @@ body {
     border-bottom: 1px solid var(--ui-line);
 }
 
+.card__select {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+}
+
 .card__face {
     display: flex;
     flex-wrap: wrap;
@@ -1636,43 +1650,6 @@ body {
     }
 }
 
-@media (max-width: 720px) {
-    .plate--dim,
-    .backdrop {
-        display: none;
-    }
-
-    /* Touch keeps only the hints with no on-screen equivalent. */
-    .statusbar__hints .hint:not([data-hint='mute'], [data-hint='back']) {
-        display: none;
-    }
-
-    .topbar {
-        padding: 8px 8px 0;
-    }
-
-    .wallet {
-        gap: 3px;
-    }
-
-    .wallet__item {
-        min-width: 0;
-        padding: 0 6px;
-    }
-
-    .machine {
-        --machine-w: calc(100vw - 16px);
-    }
-
-    .machine__head {
-        grid-template-columns: auto 1fr auto;
-    }
-
-    .results__actions {
-        gap: 10px;
-    }
-}
-
 @media (max-height: 780px) {
     :root {
         --cell: clamp(26px, min(calc((100vh - 318px) / 10), calc((100vw - 140px) / (var(--cols, 4) * 1.25))), 58px);
@@ -1744,6 +1721,181 @@ body {
     .pin {
         height: 9px;
     }
+}
+
+@media (max-width: 720px), (max-width: 1000px) and (max-height: 500px) {
+    .app {
+        --edge: 8px;
+        --bay-pad: 10px;
+        --gap: 6px;
+        --chamber: 24px;
+        --readout: 16px;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    .app .topbar {
+        padding: 10px var(--edge) 0;
+    }
+
+    .brand, .language-picker [role='combobox'], .wallet__item {
+        gap: 4px;
+        min-width: 0;
+        padding-inline: 5px;
+        white-space: nowrap;
+    }
+
+    .wallet { gap: 3px; }
+    .wallet__item { gap: 3px; padding-inline: 3px; }
+    .language-picker__full, .plate--dim, .backdrop { display: none; }
+    .language-picker .language-picker__short { display: inline; }
+
+    .stage {
+        padding: 12px var(--edge) 8px;
+    }
+
+    .machine {
+        --machine-w: 100%;
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr);
+        height: 100%;
+        min-height: 0;
+    }
+
+    .machine__head {
+        grid-template-columns: auto 1fr auto;
+        gap: 4px;
+        padding: 8px;
+    }
+    .machine__head .plate { padding-inline: 5px; }
+    .lcd { min-width: 90px; }
+
+    .machine__reels {
+        --target-size: clamp(26px, 5vh, 44px);
+        --target-space: calc(var(--target-size) + 24px);
+        display: grid;
+        grid-template-rows: var(--target-space) minmax(0, 1fr);
+        gap: 6px;
+        margin: 5px 6px 6px;
+        container-type: size;
+    }
+
+    .screen {
+        min-height: 0;
+        padding: 16px var(--bay-pad) 6px;
+        margin: 0;
+    }
+
+    .screen__cells, .lock__row {
+        display: grid;
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    }
+
+    .tcell { justify-self: center; width: min(100%, var(--target-size)); height: auto; aspect-ratio: 1; }
+    .tcell__glyph { font-size: clamp(18px, 3.5vh, 30px); }
+    .screen__caret { position: absolute; right: 3px; margin: 0; height: 16px; }
+
+    .machine__bay {
+        min-height: 0;
+        margin: 0;
+        padding: 8px var(--bay-pad) 4px;
+    }
+
+    .screen__cells, .lock {
+        --available-track: calc((100cqw - 2 * var(--bay-pad) - 2px + var(--gap)) / var(--cols) - var(--gap));
+        /* Deduct the target, inter-panel gap and bay frame before sizing the reel window. */
+        --window: calc(100cqh - var(--target-space) - 6px - 14px - var(--chamber) - 4px - var(--readout));
+        /* Five rows plus bump clearance keep three whole glyphs visible at either stop. */
+        --height-step: calc(var(--window) / 5.6);
+        --row-step: min(var(--available-track), var(--height-step), 68px);
+        --track-width: var(--row-step);
+        width: calc(var(--cols) * (var(--track-width) + var(--gap)) - var(--gap));
+    }
+
+    .lock {
+        --cell: calc(var(--row-step) - min(4px, var(--row-step) * 0.08));
+        --band-offset: calc((var(--window) - var(--cell)) / 2);
+        --band-top: calc(var(--chamber) + 4px + var(--band-offset));
+    }
+
+    .col { width: auto; }
+    .col__window, .col__chamber { width: var(--cell); margin-inline: auto; }
+    .cell { font-size: calc(var(--cell) * 0.55); }
+    /* Older iPhone SE browsers predate container units. */
+    @supports not (height: 1cqh) {
+        .screen__cells, .lock {
+            --available-track: calc((100vw - 54px + var(--gap)) / var(--cols) - var(--gap));
+            --window: max(60px, 100vh - 340px);
+            align-self: center;
+        }
+    }
+    .col__window { mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent); }
+    .col__strip {
+        top: calc(var(--band-offset) - var(--reach) * var(--row-step));
+        display: grid;
+        grid-auto-rows: var(--row-step);
+        align-items: start;
+    }
+    .lock__cursor {
+        left: calc((var(--track-width) - var(--cell)) / 2 - 4px);
+        width: calc(var(--cell) + 8px);
+    }
+    .machine__foot { gap: 6px; min-height: 44px; padding: 2px 6px; }
+    .turnkey { gap: 5px; min-height: 40px; }
+    .chip { flex-wrap: wrap; gap: 1px 3px; max-width: 100%; padding-inline: 4px; white-space: nowrap; }
+
+    .statusbar { gap: 6px; padding: 0 var(--edge) 4px; }
+    .statusbar__hints { gap: 0; }
+    .statusbar__hints .hint:not([data-hint='mute'], [data-hint='back'], [data-hint='inventory']),
+    .statusbar .key, .turnkey .key, .results .key, .shop__foot .key, .shop__foot > span { display: none; }
+    .hint { min-height: 34px; padding-inline: 4px; }
+    .pool { gap: 4px; padding-inline: 5px; }
+    .pool__glyphs { flex-wrap: wrap; min-width: 0; max-height: 22px; overflow: clip; }
+    .pool__glyph { flex: none; }
+    .pool > .dim { flex: none; }
+
+    .overlay { grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 48px var(--edge) 8px; }
+    .panel { width: min(100%, 600px); max-height: 100%; min-width: 0; min-height: 0; overflow-y: auto; }
+    .splash__body { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 10px; }
+    .splash__logo { display: grid; grid-template-columns: repeat(8, minmax(0, 44px)); gap: 3px; }
+    .splash__logo span { width: auto; }
+    .shop { display: flex; flex-direction: column; }
+    .shop .panel__title { height: auto; padding-block: 5px; flex-wrap: wrap; gap: 0 8px; }
+    .shop__grid { min-height: 0; gap: 8px; padding: 8px; }
+    .cost { flex-wrap: wrap; gap: 3px 6px; }
+    .card__foot { padding-inline: 5px; }
+    .shop__foot { justify-content: space-between; }
+    .shop__foot .action { min-height: 32px; }
+    .results {
+        --w: min(500px, calc(100% - 12px));
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100% - 12px);
+    }
+    .results__head, .results__glyph, .results__actions { flex: none; }
+    .results__body { grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 8px; overflow-y: auto; }
+    .stamp { width: 36px; height: 36px; font-size: 26px; }
+    .ledger div { grid-template-columns: 38px minmax(0, 1fr); }
+    .results__actions { gap: 6px; padding: 6px 10px; }
+}
+
+@media (max-width: 520px) {
+    .shop__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 520px) and (max-width: 1000px) and (max-height: 500px) {
+    .machine {
+        grid-template-columns: minmax(132px, 24%) minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-areas: 'head reels' 'gauge reels' 'foot reels';
+    }
+    .machine__head { grid-area: head; grid-template-columns: 1fr; justify-items: center; gap: 5px; }
+    .plate--combo { justify-self: center; }
+    .gauge { grid-area: gauge; }
+    .machine__reels { grid-area: reels; }
+    .screen__cells, .lock { --height-step: clamp(var(--window) / 5.6, 40px, var(--window) / 3.6); }
+    .machine__foot { grid-area: foot; flex-direction: column; justify-content: space-evenly; }
+    .hands { justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

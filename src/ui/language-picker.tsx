@@ -7,7 +7,7 @@ const choices = ['auto', 'en', 'de'] as const
 export const LanguagePicker = () => {
     const preference = usePreference()
     const { text } = useLocale()
-    const labels = { auto: text('Auto (browser)', 'Auto (Browser)'), en: 'English', de: 'Deutsch' }
+    const labels = { auto: text('Auto', 'Auto'), en: 'English', de: 'Deutsch' }
     const selected = choices.indexOf(preference)
     const [active, setActive] = useState<number | null>(null)
     const rootRef = useRef<HTMLDivElement>(null)
@@ -75,7 +75,9 @@ export const LanguagePicker = () => {
                     event.preventDefault()
                 }}
             >
-                {labels[preference]} <span aria-hidden>▾</span>
+                <b className="language-picker__full">{labels[preference]}</b>
+                <b className="language-picker__short">{preference === 'auto' ? 'Auto' : preference.toUpperCase()}</b>
+                <span aria-hidden>▾</span>
             </button>
             <div id="language-options" role="listbox" aria-label={text('Language', 'Sprache')} hidden={!open}>
                 {choices.map((choice, index) => (

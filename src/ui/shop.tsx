@@ -51,14 +51,7 @@ const Card = ({ item, index, selected, wallet }: { item: ShopItem; index: number
               ? text('extend', 'erweitern')
               : text('reset', 'zurücksetzen')
     return (
-        <li
-            className="card"
-            data-shop-row={index}
-            data-kind={item.kind}
-            data-selected={selected || undefined}
-            data-state={state}
-            onPointerDown={() => dispatch('select', index)}
-        >
+        <li className="card" data-shop-row={index} data-kind={item.kind} data-selected={selected || undefined} data-state={state}>
             <header className="card__head">
                 <span>{head}</span>
                 {item.kind === 'set' && (
@@ -109,6 +102,7 @@ const Card = ({ item, index, selected, wallet }: { item: ShopItem; index: number
                 )}
             </footer>
             {item.kind === 'set' && item.owned && <span className="card__stamp">{text('owned', 'im Besitz')}</span>}
+            <button type="button" className="card__select" aria-label={head} tabIndex={-1} onClick={() => dispatch('select', index)} />
         </li>
     )
 }

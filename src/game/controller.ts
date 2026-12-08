@@ -1,6 +1,6 @@
 import { batch } from '@legendapp/state'
 
-import { COLORS, PURCHASE_GRANT, SCORING, SETS, SHOP_COLUMNS, TIMING, type Cost, type GlyphSet } from './data.ts'
+import { COLORS, PURCHASE_GRANT, SCORING, SETS, TIMING, shopColumns, type Cost, type GlyphSet } from './data.ts'
 import { bus } from './events.ts'
 import { canAfford, extendCost, generateLock, settle, shuffle } from './rules.ts'
 import { freshMeta } from './save.ts'
@@ -336,8 +336,8 @@ const transitions: Record<Phase, Partial<Record<Intent, Handler>>> = {
     shop: {
         left: () => navigate(-1),
         right: () => navigate(1),
-        up: () => navigate(-SHOP_COLUMNS),
-        down: () => navigate(SHOP_COLUMNS),
+        up: () => navigate(-shopColumns()),
+        down: () => navigate(shopColumns()),
         confirm: buy,
         turn: buy,
         select: buy,
