@@ -127,7 +127,7 @@ const INVENTORY: Hint = ['i', 'inventory', 'Inventar', 'inventory', 'inventory']
 const STEER: Hint[] = [
     ['← →', 'column', 'Spalte', 'left right select'],
     ['↑ ↓', 'shift', 'verschieben', 'up down'],
-    ['space', 'Open', 'Aufschließen', 'turn', 'turn'],
+    ['space', 'Open', 'Aufschließen', 'turn confirm', 'turn'],
     ['esc', 'pause', 'Pause', 'back', 'back'],
     INVENTORY,
 ]
@@ -148,6 +148,7 @@ const HINTS: Record<Phase, Hint[]> = {
 export const Footer = () => {
     const { text } = useLocale()
     const phase = useValue(ui$.phase)
+    const help = useValue(ui$.help)
     const pool = useValue(meta$.pool)
     const muted = useValue(meta$.muted)
     const pending = useValue(() => {
@@ -158,7 +159,7 @@ export const Footer = () => {
     return (
         <footer className="statusbar">
             <div className="statusbar__hints">
-                {HINTS[phase].map(([keys, label, german, intents, tap]) =>
+                {(help ? [] : HINTS[phase]).map(([keys, label, german, intents, tap]) =>
                     tap ? (
                         <Action key={label} intent={tap} keys={keys} className="hint" data-hint={intents}>
                             {text(label, german)}
@@ -169,6 +170,11 @@ export const Footer = () => {
                             {text(label, german)}
                         </span>
                     )
+                )}
+                {!help && phase !== 'boot' && (
+                    <Action intent="help" keys="?" className="hint" data-hint="help">
+                        {text('help', 'Hilfe')}
+                    </Action>
                 )}
                 <Action intent="mute" keys="m" className="hint" data-hint="mute">
                     {muted ? text('unmute', 'Ton an') : text('mute', 'Ton aus')}

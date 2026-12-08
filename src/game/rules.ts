@@ -36,7 +36,10 @@ const weighted = <T>(entries: readonly (readonly [T, number])[]): T => {
     for (const [value, w] of entries) if ((roll -= w) <= 0) return value
     return entries.at(-1)![0]
 }
-const randomTint = (): Tint => (rand() < COLUMN.inkChance ? 'ink' : pick(COLORS))
+export const completedGlyphs = (progress: readonly string[]) => {
+    const seen = new Set(progress)
+    return new Set(SETS.filter((set) => set.glyphs.every((glyph) => seen.has(glyph))).flatMap((set) => set.glyphs))
+}
 
 const glyphValue = new Map(SETS.flatMap((set) => set.glyphs.map((glyph) => [glyph, set.value] as const)))
 
@@ -59,19 +62,22 @@ export const canAfford = (wallet: Wallet, cost: Cost) => COLORS.every((color) =>
 
 export const generateLock = (length: number, pool: readonly string[]): Lock => {
     const height = columnHeight(pool.length)
+    const boosted = completedGlyphs(pool)
     const target = pool.length >= length ? shuffle(pool).slice(0, length) : Array.from({ length }, () => pick(pool))
     const columns = target.map((glyph) => {
         const decoys = pool.filter((other) => other !== glyph)
         const count = Math.min(weighted(COLUMN.instances), height - 1)
         const slots = shuffle(Array.from({ length: height }, (_, i) => i).filter((i) => i > 0 || rand() < COLUMN.topChance))
         const positions = new Set(slots.slice(0, count))
-        const tints = shuffle<Tint>(['ink', ...COLORS])
+        // Target copies draw without replacement: normally four of the five choices are colored.
+        const tints = shuffle<Tint>(boosted.has(glyph) ? COLORS : ['ink', ...COLORS])
         let instance = 0
-        return Array.from({ length: height }, (_, i): Cell =>
-            positions.has(i)
-                ? { glyph, tint: tints[instance++ % tints.length]! }
-                : { glyph: decoys.length > 0 ? pick(decoys) : glyph, tint: randomTint() }
-        )
+        return Array.from({ length: height }, (_, i): Cell => {
+            if (positions.has(i)) return { glyph, tint: tints[instance++ % tints.length]! }
+            const decoy = decoys.length > 0 ? pick(decoys) : glyph
+            const colorChance = (1 - COLUMN.inkChance) * (boosted.has(decoy) ? 2 : 1)
+            return { glyph: decoy, tint: rand() < colorChance ? pick(COLORS) : 'ink' }
+        })
     })
     if (columns.every((column, i) => column[0]!.glyph === target[i])) return generateLock(length, pool)
     return { target, columns, height, par: parTime(length, height) }

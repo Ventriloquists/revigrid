@@ -2,8 +2,8 @@ import { z } from 'zod'
 
 import { COLORS, LENGTH, RENAMED_SETS, SETS, STARTER_POOL, STARTER_SET } from './data.ts'
 import { shuffle } from './rules.ts'
+import { isLocalOrigin, requestProductionSave, SAVE_KEY } from './save-bridge.ts'
 
-const KEY = 'revigrid.save'
 const VERSION = 1
 
 const MetaSchema = z.object({
@@ -18,6 +18,7 @@ const MetaSchema = z.object({
     length: z.number().int().min(LENGTH.min).max(LENGTH.max),
     owned: z.array(z.string()).min(1),
     pool: z.array(z.string()).min(2),
+    matched: z.array(z.string()).default([]),
     streak: z.number().int().nonnegative(),
     bestStreak: z.number().int().nonnegative(),
     solved: z.number().int().nonnegative(),
@@ -36,6 +37,7 @@ export const freshMeta = (): Meta => ({
     length: LENGTH.min,
     owned: [STARTER_SET],
     pool: shuffle(SETS.find((set) => set.id === STARTER_SET)!.glyphs).slice(0, STARTER_POOL),
+    matched: [],
     streak: 0,
     bestStreak: 0,
     solved: 0,
@@ -54,16 +56,37 @@ const migrate = (meta: Meta): Meta => {
     return {
         ...meta,
         owned,
+        matched: [...new Set(meta.matched.filter((glyph) => pool.includes(glyph)))],
         pool: [...pool, ...missing.slice(0, Math.max(0, meta.pool.length - pool.length, STARTER_POOL - pool.length))],
     }
 }
 
-export const loadMeta = (): Meta => {
+const decodeSave = (raw: string): Meta => {
+    const meta = MetaSchema.parse(JSON.parse(raw))
+    return migrate(meta.live ? { ...meta, streak: 0, live: false } : meta)
+}
+
+export const loadMeta = async (): Promise<Meta> => {
     try {
-        const raw = globalThis.window.localStorage.getItem(KEY)
-        const parsed = raw ? MetaSchema.safeParse(JSON.parse(raw)) : null
-        if (parsed?.success) return migrate(parsed.data.live ? { ...parsed.data, streak: 0, live: false } : parsed.data)
-        if (parsed) console.warn('discarding invalid save', parsed.error)
+        const storage = globalThis.window.localStorage
+        const raw = storage.getItem(SAVE_KEY)
+        const local = raw === null ? null : decodeSave(raw)
+        const eligible = !local || (local.bits < 1000 && COLORS.every((color) => local.colors[color] === 0))
+        if (eligible && import.meta.env.DEV && globalThis.window === window.top && isLocalOrigin(location.origin)) {
+            const remote = await requestProductionSave()
+            const latest = storage.getItem(SAVE_KEY)
+            if (latest !== raw) return latest === null ? freshMeta() : decodeSave(latest)
+            if (remote !== null) {
+                try {
+                    const imported = decodeSave(remote)
+                    storage.setItem(SAVE_KEY, JSON.stringify(imported))
+                    return imported
+                } catch (error) {
+                    console.warn('unable to import production save', error)
+                }
+            }
+        }
+        return local ?? freshMeta()
     } catch (error) {
         console.warn('unable to read save', error)
     }
@@ -77,7 +100,7 @@ export const flushMeta = () => {
     clearTimeout(pending.timer)
     if (!pending.meta) return
     try {
-        globalThis.window.localStorage.setItem(KEY, JSON.stringify(pending.meta))
+        globalThis.window.localStorage.setItem(SAVE_KEY, JSON.stringify(pending.meta))
     } catch (error) {
         console.warn('unable to write save', error)
     }

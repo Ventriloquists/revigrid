@@ -1,6 +1,6 @@
 import { observable } from '@legendapp/state'
 
-import { COLORS, type ColorId, type Wallet } from './data.ts'
+import { COLORS, type ColorId, type GlyphSet, type Wallet } from './data.ts'
 import type { Lock, Settlement } from './rules.ts'
 import { flushMeta, loadMeta, saveMeta } from './save.ts'
 
@@ -21,10 +21,22 @@ export type Results = Settlement & { lock: number; glyph: string | null; record:
 
 export type Display = Wallet & { bits: number }
 
-export const meta$ = observable(loadMeta())
+export const meta$ = observable(await loadMeta())
 meta$.onChange(({ value }) => saveMeta(value))
 addEventListener('pagehide', flushMeta)
 document.addEventListener('visibilitychange', () => document.hidden && flushMeta())
+
+const gildedOverrides$ = observable<Record<string, boolean | null>>({})
+export const isGilded = (set: GlyphSet) => {
+    const override = gildedOverrides$[set.id]!.get()
+    if (override != null) return override
+    const matched = meta$.matched.get()
+    return set.glyphs.every((glyph) => matched.includes(glyph))
+}
+export const setGilded = (set: GlyphSet, value: boolean | null) => {
+    if (value !== null && typeof value !== 'boolean') throw new TypeError('Expected true, false, or null for gilded status')
+    gildedOverrides$[set.id]!.set(value)
+}
 
 export const round$ = observable<Round | null>(null)
 export const externalRoundEdit$ = observable(0)
@@ -46,6 +58,7 @@ const snapshot = (): Display => {
 
 export const ui$ = observable({
     phase: 'boot' as Phase,
+    help: null as 'resume' | 'return' | null,
     shop: 0,
     resetArmed: false,
     results: null as Results | null,

@@ -15,6 +15,7 @@ export default defineConfig({
     build: {
         cssMinify: 'lightningcss',
         rolldownOptions: {
+            input: ['index.html', 'save-export.html'],
             treeshake: true,
             output: {
                 manualChunks: undefined,

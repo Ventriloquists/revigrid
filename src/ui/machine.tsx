@@ -1,14 +1,14 @@
 import { useValue } from '@legendapp/state/react'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { HandChip, Key } from './hud.tsx'
 import { useLocale } from './locale'
 import { Results } from './results.tsx'
 
-import { COLUMN, PALETTE, RANKS } from '@/game/data.ts'
+import { COLUMN, PALETTE, RANKS, SETS } from '@/game/data.ts'
 import { dispatch } from '@/game/controller.ts'
 import { evaluateHands, streakFactor, type Cell } from '@/game/rules.ts'
-import { externalRoundEdit$, meta$, round$, ui$ } from '@/game/store.ts'
+import { externalRoundEdit$, isGilded, meta$, round$, ui$ } from '@/game/store.ts'
 import { attachClock } from '@/fx/director.ts'
 import { lockView, restRow$ } from '@/fx/lock-view.ts'
 import { columnGestures } from '@/input/input.ts'
@@ -97,12 +97,13 @@ const Gauge = () => {
 const Screen = () => {
     const { text } = useLocale()
     const target = useValue(() => round$.target.get())
+    const mastered = useValue(() => new Set(SETS.filter(isGilded).flatMap((set) => set.glyphs)))
     const id = useValue(() => round$.id.get())
     return (
         <section className="screen" data-label={text('TARGET', 'ZIEL')} aria-label={text('target sequence', 'Zielsequenz')}>
             <div className="screen__cells">
                 {target?.map((glyph, i) => (
-                    <div key={`${id}-${i}`} className="tcell" data-target-cell={i}>
+                    <div key={`${id}-${i}`} className="tcell" data-target-cell={i} data-mastered={mastered.has(glyph) || undefined}>
                         <span className="tcell__glyph">{glyph}</span>
                     </div>
                 ))}
@@ -179,10 +180,42 @@ const HandLine = () => {
     const { text } = useLocale()
     const row = useValue(restRow$)
     const hits = useMemo(() => evaluateHands(row), [row])
+    const [line, setLine] = useState({ hits, ordered: hits })
+    if (hits !== line.hits) {
+        const remaining = new Map(hits.map((hit) => [hit.id, hit]))
+        const ordered = line.ordered.flatMap(({ id }) => {
+            const hit = remaining.get(id)
+            remaining.delete(id)
+            return hit ? [hit] : []
+        })
+        setLine({ hits, ordered: [...ordered, ...remaining.values()] })
+    }
+
+    const viewportRef = useRef<HTMLDivElement>(null)
+    const trackRef = useRef<HTMLDivElement>(null)
+    useLayoutEffect(() => {
+        const viewport = viewportRef.current!
+        const track = trackRef.current!
+        const observer = new ResizeObserver(() => {
+            viewport.toggleAttribute('data-overflow', track.getBoundingClientRect().width > viewport.getBoundingClientRect().width)
+        })
+        observer.observe(viewport)
+        observer.observe(track)
+        return () => observer.disconnect()
+    }, [])
+
     return (
         <div className="hands">
             <span className="hands__label">{text('hand', 'Hand')}</span>
-            {hits.length > 0 ? hits.map((hit) => <HandChip key={hit.id} hit={hit} />) : <span className="dim">—</span>}
+            <div className="hands__viewport" ref={viewportRef}>
+                <div className="hands__track" ref={trackRef}>
+                    {line.ordered.length > 0 ? (
+                        line.ordered.map((hit) => <HandChip key={hit.id} hit={hit} />)
+                    ) : (
+                        <span className="dim">—</span>
+                    )}
+                </div>
+            </div>
         </div>
     )
 }

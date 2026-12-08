@@ -7,7 +7,7 @@ import { freshMeta } from './save.ts'
 import { elapsed, meta$, round$, setPhase, syncDisplay, ui$, voidInflight, type Phase } from './store.ts'
 
 export type Intent =
-    'left' | 'right' | 'up' | 'down' | 'turn' | 'confirm' | 'back' | 'inventory' | 'extend' | 'mute' | 'select' | 'any'
+    'left' | 'right' | 'up' | 'down' | 'turn' | 'confirm' | 'back' | 'inventory' | 'extend' | 'mute' | 'help' | 'select' | 'any'
 
 export type ShopItem =
     | { kind: 'extend'; from: number; cost: number | null }
@@ -18,7 +18,7 @@ export const shopItems = (): ShopItem[] => {
     const meta = meta$.get()
     return [
         { kind: 'extend', from: meta.length, cost: extendCost(meta.length) },
-        ...SETS.filter((set) => Object.keys(set.cost).length > 0).map((set): ShopItem => ({
+        ...SETS.map((set): ShopItem => ({
             kind: 'set',
             set,
             owned: meta.owned.includes(set.id),
@@ -46,6 +46,13 @@ const session = {
     /** A live round to restore on shop exit; a purchase invalidates it. */
     shopReturn: null as 'play' | 'paused' | null,
 }
+export let autoPause = !import.meta.env.DEV
+export const setAutoPause = (enabled: boolean) => {
+    if (typeof enabled !== 'boolean') throw new TypeError('autoPause must be a boolean')
+    autoPause = enabled
+    if (!enabled) session.away = false
+}
+
 const later = (ms: number, fn: () => void) => {
     clearTimeout(session.timer)
     session.timer = setTimeout(fn, ms) as unknown as number
@@ -151,6 +158,8 @@ const turn = () => {
         meta$.streak.set(settlement.streak)
         meta$.bestStreak.set((value) => Math.max(value, settlement.streak))
         meta$.solved.set((value) => value + 1)
+        const newMatches = [...new Set(round.target)].filter((glyph) => !meta.matched.includes(glyph))
+        if (newMatches.length > 0) meta$.matched.set([...meta.matched, ...newMatches])
         meta$.live.set(false)
         if (record) meta$.best[meta.length]!.set(time)
         if (settlement.rank.good) glyph = grantGlyphs(pendingGlyphs(), 1)[0] ?? null
@@ -324,7 +333,7 @@ const transitions: Record<Phase, Partial<Record<Intent, Handler>>> = {
         },
     },
     dealing: { ...early, inventory: open },
-    play: { ...steering, turn, back: pause, inventory: open },
+    play: { ...steering, turn, confirm: turn, back: pause, inventory: open },
     paused: { inventory: open, any: resume },
     turning: {},
     results: {
@@ -353,11 +362,28 @@ export const dispatch = (intent: Intent, arg?: number) => {
         meta$.muted.set((muted) => !muted)
         return bus.emit({ type: 'mute', muted: meta$.muted.peek() })
     }
-    const handlers = transitions[ui$.phase.peek()]
+    const phase = ui$.phase.peek()
+    const help = ui$.help.peek()
+    if (help) {
+        return batch(() => {
+            ui$.help.set(null)
+            if (help === 'resume' && phase === 'paused') resume()
+        })
+    }
+    if (intent === 'help' && phase !== 'boot') {
+        return batch(() => {
+            if (phase === 'dealing') begin()
+            const playing = ui$.phase.peek() === 'play'
+            if (playing) pause()
+            ui$.help.set(playing ? 'resume' : 'return')
+        })
+    }
+    const handlers = transitions[phase]
     ;(handlers[intent] ?? handlers.any)?.(arg)
 }
 
 export const interrupt = () => {
+    if (!autoPause) return
     const phase = ui$.phase.peek()
     if (phase === 'play') pause()
     else if (phase === 'dealing') session.away = true

@@ -25,7 +25,7 @@ Each phase lists the intents it accepts in `transitions` (`controller.ts`). Any 
 
 Inventory (`I` or `Tab`) also opens during dealing, play, or pause. It hides the lock and freezes the clock. Closing restores play (or the prior pause) unless a purchase, extension, or confirmed wipe requires a fresh deal. Browsing from results still returns to the ticket unless the save was wiped.
 
-The clock starts when the deal finishes or on the first steering input during it, whichever comes first, so acting during the deal is never free. Pausing hides the lock (the clock is halted, so a visible lock would be free planning time). Losing focus during a deal opens play paused. A lock still live when the page goes away is forfeited on reload: the streak breaks as it would on a jam.
+The clock starts when the deal finishes or on the first steering input during it, whichever comes first, so acting during the deal is never free. Pausing hides the lock (the clock is halted, so a visible lock would be free planning time). With `window.game.autoPause` enabled, a deal that finishes while the window is unfocused opens play paused. A lock still live when the page goes away is forfeited on reload: the streak breaks as it would on a jam.
 
 ## Visual truth vs. logical truth
 

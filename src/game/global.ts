@@ -1,7 +1,8 @@
 import { batch } from '@legendapp/state'
 
-import { restorePhase } from './controller.ts'
-import { externalRoundEdit$, meta$, round$, syncDisplay, ui$ } from './store.ts'
+import { autoPause, restorePhase, setAutoPause } from './controller.ts'
+import { SETS } from './data.ts'
+import { externalRoundEdit$, isGilded, meta$, round$, setGilded, syncDisplay, ui$ } from './store.ts'
 
 import { device$, setDevice, type DevicePreference } from '@/input/device.ts'
 import { language$, setPreference, type Preference } from '@/ui/locale.ts'
@@ -106,7 +107,25 @@ const state = {
     },
 }
 
+const gilded: Record<string, boolean | null> = Object.create(null)
+for (const set of SETS)
+    Object.defineProperty(gilded, set.id, {
+        enumerable: true,
+        get: () => isGilded(set),
+        set: (value: boolean | null) => setGilded(set, value),
+    })
+Object.preventExtensions(gilded)
+
 const game = {
+    get gilded() {
+        return gilded
+    },
+    get autoPause() {
+        return autoPause
+    },
+    set autoPause(value: boolean) {
+        setAutoPause(value)
+    },
     get language() {
         return language$.peek()
     },
@@ -144,6 +163,7 @@ export const installGame = () => {
         get: () => game,
         set: (value: typeof game) =>
             batch(() => {
+                if ('autoPause' in value) game.autoPause = value.autoPause
                 game.language = value.language
                 game.device = value.device
                 game.state = value.state

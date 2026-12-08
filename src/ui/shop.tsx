@@ -1,5 +1,6 @@
 import { useValue } from '@legendapp/state/react'
 import { motion } from 'motion/react'
+import { useState } from 'react'
 
 import { COLORS, LENGTH, gameText, type Cost } from '../game/data'
 
@@ -8,10 +9,23 @@ import { useLocale } from './locale'
 
 import { dispatch, shopItems, type ShopItem } from '@/game/controller.ts'
 import { canAfford } from '@/game/rules.ts'
-import { meta$, ui$, type Display } from '@/game/store.ts'
+import { isGilded, meta$, ui$, type Display } from '@/game/store.ts'
 
 /** Glyphs shown per cartridge face; larger sets show a remainder count. */
 const PREVIEW = 20
+
+const Crown = () => {
+    const { text } = useLocale()
+    const [placement] = useState(() => ({
+        left: `${15 + Math.random() * 70}%`,
+        rotate: `${(Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 8)}deg`,
+    }))
+    return (
+        <span className="card__crown" style={placement} role="img" aria-label={text('all glyphs matched', 'Alle Glyphen getroffen')}>
+            👑
+        </span>
+    )
+}
 
 const CostLine = ({ cost, wallet }: { cost: Cost; wallet: Display }) => {
     const { language } = useLocale()
@@ -43,6 +57,8 @@ const Card = ({ item, index, selected, wallet }: { item: ShopItem; index: number
     const { language, text } = useLocale()
     const armed = useValue(ui$.resetArmed)
     const pool = useValue(meta$.pool)
+    const gilded = useValue(() => item.kind === 'set' && isGilded(item.set))
+    const unlocked = item.kind === 'set' ? item.set.glyphs.filter((glyph) => pool.includes(glyph)).length : 0
     const state = stateOf(item, wallet)
     const head =
         item.kind === 'set'
@@ -51,15 +67,23 @@ const Card = ({ item, index, selected, wallet }: { item: ShopItem; index: number
               ? text('extend', 'erweitern')
               : text('reset', 'zurücksetzen')
     return (
-        <li className="card" data-shop-row={index} data-kind={item.kind} data-selected={selected || undefined} data-state={state}>
+        <li
+            className="card"
+            data-shop-row={index}
+            data-kind={item.kind}
+            data-selected={selected || undefined}
+            data-state={state}
+            data-mastered={gilded || undefined}
+        >
             <header className="card__head">
                 <span>{head}</span>
                 {item.kind === 'set' && (
-                    <span className="dim">
-                        {item.set.glyphs.filter((glyph) => pool.includes(glyph)).length}/{item.set.glyphs.length}
+                    <span className={unlocked === item.set.glyphs.length ? 'card__gilded' : 'dim'}>
+                        {unlocked}/{item.set.glyphs.length}
                     </span>
                 )}
             </header>
+            {gilded && <Crown />}
             <div className="card__face">
                 {item.kind === 'set' &&
                     item.set.glyphs.slice(0, PREVIEW).map((glyph) => (
@@ -116,6 +140,9 @@ export const Shop = () => {
     return (
         <motion.div
             className="overlay overlay--shop"
+            onClick={(event) => {
+                if (event.target === event.currentTarget && ui$.phase.peek() === 'shop') dispatch('back')
+            }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

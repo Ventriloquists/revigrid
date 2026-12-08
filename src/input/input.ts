@@ -31,7 +31,7 @@ export const installInput = () => {
     const onKey = (event: KeyboardEvent) => {
         if (event.metaKey || event.ctrlKey || event.altKey) return
         if (event.code === 'Tab' && (event.shiftKey || ui$.phase.peek() === 'boot')) return
-        const intent = BINDINGS[event.code] ?? 'any'
+        const intent = event.key === '?' ? 'help' : (BINDINGS[event.code] ?? 'any')
         if (intent !== 'any' || event.key.length === 1) event.preventDefault()
         if (event.repeat) {
             if (!REPEATABLE.has(intent)) return
