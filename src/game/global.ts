@@ -1,7 +1,8 @@
 import { batch } from '@legendapp/state'
 
-import { autoPause, restorePhase, setAutoPause } from './controller.ts'
+import { autoPause, importGame, restorePhase, setAutoPause } from './controller.ts'
 import { SETS } from './data.ts'
+import { exportSave } from './save.ts'
 import { externalRoundEdit$, isGilded, meta$, round$, setGilded, syncDisplay, ui$ } from './store.ts'
 
 import { device$, setDevice, type DevicePreference } from '@/input/device.ts'
@@ -117,6 +118,8 @@ for (const set of SETS)
 Object.preventExtensions(gilded)
 
 const game = {
+    export: () => exportSave(meta$.peek()),
+    import: importGame,
     get gilded() {
         return gilded
     },

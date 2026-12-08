@@ -63,8 +63,12 @@ const migrate = (meta: Meta): Meta => {
 
 const decodeSave = (raw: string): Meta => {
     const meta = MetaSchema.parse(JSON.parse(raw))
-    return migrate(meta.live ? { ...meta, streak: 0, live: false } : meta)
+    const migrated = migrate(meta.live ? { ...meta, streak: 0, live: false } : meta)
+    if (new Set(migrated.pool).size < 2) throw new Error('Save requires at least two distinct playable glyphs')
+    return migrated
 }
+
+const persistMeta = (meta: Meta) => globalThis.window.localStorage.setItem(SAVE_KEY, JSON.stringify(meta))
 
 export const loadMeta = async (): Promise<Meta> => {
     const loopback = isLocalOrigin(location.origin)
@@ -94,7 +98,7 @@ export const loadMeta = async (): Promise<Meta> => {
             if (remote !== null) {
                 try {
                     const imported = decodeSave(remote)
-                    storage.setItem(SAVE_KEY, JSON.stringify(imported))
+                    persistMeta(imported)
                     traceImport('Production save validated and persisted locally', { bits: imported.bits, colors: imported.colors })
                     return imported
                 } catch (error) {
@@ -112,12 +116,24 @@ export const loadMeta = async (): Promise<Meta> => {
 
 const pending = { timer: 0, meta: null as Meta | null }
 
+export const exportSave = (meta: Meta) =>
+    btoa(Array.from(new TextEncoder().encode(JSON.stringify(meta)), (byte) => String.fromCodePoint(byte)).join(''))
+
+export const importSave = (state: string): Meta => {
+    const bytes = Uint8Array.from(atob(state), (char) => char.codePointAt(0)!)
+    const meta = decodeSave(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+    persistMeta(meta)
+    clearTimeout(pending.timer)
+    pending.meta = null
+    return meta
+}
+
 /** Writes a debounced save immediately; called when the page may be discarded. */
 export const flushMeta = () => {
     clearTimeout(pending.timer)
     if (!pending.meta) return
     try {
-        globalThis.window.localStorage.setItem(SAVE_KEY, JSON.stringify(pending.meta))
+        persistMeta(pending.meta)
     } catch (error) {
         console.warn('unable to write save', error)
     }

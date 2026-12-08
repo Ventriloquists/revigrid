@@ -25,6 +25,8 @@ window.game.gilded.latin = null // follow earned progress again
 
 `gilded` is keyed by cartridge ID. Overrides last until reload and affect only the crown and glow, not saved matches, unlock counts, or deal odds.
 
+`const backup = window.game.export()` returns current saved progress as a Base64 string. `window.game.import(backup)` replaces saved progress immediately and returns to the welcome screen. As on reload, the current lock is not restored, and a backup taken during play forfeits its active streak. An invalid backup or a storage write failure throws without replacing the current save.
+
 `autoPause` defaults to `false` in development and `true` in production. Changes last until reload. Escape still pauses manually in either mode.
 
 `state` exposes the existing `meta` (saved progress), `round` (current lock, initially `null`), and `ui` stores. Nested assignments and array edits update the running game. You can also replace a whole branch or assign a complete state. Supply valid game state: for example, `play` requires a round, and each column offset must index a cell in that column. These edits change data directly; they are not simulated player actions.

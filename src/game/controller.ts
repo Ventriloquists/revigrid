@@ -3,7 +3,7 @@ import { batch } from '@legendapp/state'
 import { COLORS, PURCHASE_GRANT, SCORING, SETS, TIMING, shopColumns, type Cost, type GlyphSet } from './data.ts'
 import { bus } from './events.ts'
 import { canAfford, extendCost, generateLock, settle, shuffle } from './rules.ts'
-import { freshMeta } from './save.ts'
+import { freshMeta, importSave } from './save.ts'
 import { elapsed, meta$, round$, setPhase, syncDisplay, ui$, voidInflight, type Phase } from './store.ts'
 
 export type Intent =
@@ -202,6 +202,18 @@ export const restorePhase = (phase: Phase, previous: Phase) => {
     }
     if (phase === 'dealing' && round) later(dealDuration(round.columns.length), begin)
     if (phase === 'turning' && round) finishTurnLater(round.columns.length)
+}
+
+export const importGame = (state: string) => {
+    const meta = importSave(state)
+    restorePhase('boot', ui$.phase.peek())
+    session.away = false
+    batch(() => {
+        meta$.set(meta)
+        round$.set(null)
+        ui$.assign({ phase: 'boot', help: null, shop: 0, resetArmed: false, results: null })
+        voidInflight()
+    })
 }
 
 const extend = () => {
