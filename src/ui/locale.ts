@@ -2,7 +2,7 @@ import { observable } from '@legendapp/state'
 import { useValue } from '@legendapp/state/react'
 
 type Language = 'en' | 'de'
-type Preference = Language | 'auto'
+export type Preference = Language | 'auto'
 const key = 'revigrid.language'
 const isLanguage = (value: string | null | undefined): value is Language => value === 'en' || value === 'de'
 

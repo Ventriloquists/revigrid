@@ -6,7 +6,7 @@ import { centerOf, particles } from './particles.ts'
 import { COLORS, PALETTE, RANKS, TIMING, UI_COLORS, type ColorId } from '@/game/data.ts'
 import { bus, type GameEvent } from '@/game/events.ts'
 import { rankFor } from '@/game/rules.ts'
-import { elapsed, holdDisplay, meta$, round$, ui$, type Results } from '@/game/store.ts'
+import { elapsed, externalRoundEdit$, holdDisplay, meta$, round$, ui$, type Results } from '@/game/store.ts'
 import { language$ } from '@/ui/locale.ts'
 
 const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)
@@ -259,7 +259,6 @@ const handlers: { [K in GameEvent['type']]?: (event: Extract<GameEvent, { type: 
     resume: () => sfx.pause(false),
     mute: ({ muted }) => {
         sfx.unlock()
-        sfx.setMuted(muted)
         if (!muted) sfx.tick()
     },
     reset: ({ armed }) => (armed ? sfx.deny() : sfx.bump(0)),
@@ -277,6 +276,7 @@ export const attachClock = (el: HTMLElement | null) => {
     renderClock()
 }
 language$.onChange(renderClock)
+meta$.muted.onChange(({ value }) => sfx.setMuted(value))
 
 const clock = () => {
     const round = round$.peek()
@@ -310,6 +310,19 @@ ui$.phase.onChange(({ value }) => {
         readout.running = true
         schedule(clock)
     }
+})
+
+externalRoundEdit$.onChange(() => {
+    if (!round$.peek()) {
+        readout.digits = '00.00'
+        readout.rank = ''
+        renderClock()
+        $('[data-par]')?.removeAttribute('data-rank')
+        $('[data-par-fill]')?.style.removeProperty('transform')
+        $('[data-par-marker]')?.style.removeProperty('transform')
+        return
+    }
+    if (!readout.running && clock()) schedule(clock)
 })
 
 addEventListener('resize', () => particles.resize())

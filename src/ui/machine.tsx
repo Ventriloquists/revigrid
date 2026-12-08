@@ -8,7 +8,7 @@ import { Results } from './results.tsx'
 import { COLUMN, PALETTE, RANKS } from '@/game/data.ts'
 import { dispatch } from '@/game/controller.ts'
 import { evaluateHands, streakFactor, type Cell } from '@/game/rules.ts'
-import { meta$, round$, ui$ } from '@/game/store.ts'
+import { externalRoundEdit$, meta$, round$, ui$ } from '@/game/store.ts'
 import { attachClock } from '@/fx/director.ts'
 import { lockView, restRow$ } from '@/fx/lock-view.ts'
 import { columnGestures } from '@/input/input.ts'
@@ -142,14 +142,18 @@ const Column = ({ index, cells, height }: { index: number; cells: Cell[]; height
 
 const Bay = () => {
     const id = useValue(() => round$.id.get())
+    const revision = useValue(externalRoundEdit$)
+    const lastRevisionRef = useRef(revision)
     const columns = useValue(() => round$.columns.get())
     const height = useValue(() => round$.height.get())
     const rootRef = useRef<HTMLElement>(null)
 
     useLayoutEffect(() => {
         const round = round$.peek()
-        if (round && rootRef.current) lockView.mount(rootRef.current, round)
-    }, [id])
+        if (round && rootRef.current) lockView.mount(rootRef.current, round, revision !== lastRevisionRef.current)
+        else if (!round) restRow$.set([])
+        lastRevisionRef.current = revision
+    }, [id, revision])
 
     return (
         <section className="lock" ref={rootRef}>

@@ -162,11 +162,37 @@ const turn = () => {
         setPhase('turning')
     })
     bus.emit({ type: 'turn', results })
-    later(turnDuration(round.columns.length), () => {
+    finishTurnLater(round.columns.length)
+}
+
+const finishTurnLater = (length: number) => {
+    later(turnDuration(length), () => {
+        const results = ui$.results.peek()
+        if (!results) throw new Error('Turning requires a settlement')
         session.guardUntil = performance.now() + TIMING.resultsGuard
         setPhase('results')
         bus.emit({ type: 'reward', results })
     })
+}
+
+/** Rebind pending transitions after an external phase change without replaying purchases or rewards. */
+export const restorePhase = (phase: Phase, previous: Phase) => {
+    clearTimeout(session.timer)
+    session.guardUntil = 0
+    session.shopReturn = phase === 'shop' && (previous === 'play' || previous === 'paused') ? previous : null
+    const round = round$.peek()
+    if (round && (phase === 'paused' || (phase === 'shop' && previous === 'play')) && round.pausedAt === null)
+        round$.pausedAt.set(performance.now())
+    if (round && phase === 'play') {
+        if (round.pausedAt !== null) {
+            round$.paused.set(round.paused + performance.now() - round.pausedAt)
+            round$.pausedAt.set(null)
+        }
+        if (!round.start) round$.start.set(performance.now())
+        meta$.live.set(true)
+    }
+    if (phase === 'dealing' && round) later(dealDuration(round.columns.length), begin)
+    if (phase === 'turning' && round) finishTurnLater(round.columns.length)
 }
 
 const extend = () => {

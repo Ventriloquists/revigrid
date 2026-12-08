@@ -86,8 +86,10 @@ class LockView {
     private lastCursor = 0
     private armed = false
 
-    mount(root: HTMLElement, round: Round) {
-        if (this.round?.id === round.id && this.root === root) return
+    mount(root: HTMLElement, round: Round, edited = false) {
+        if (!edited && this.round?.id === round.id && this.root === root) return
+        for (const column of this.columns) column.track.stop()
+        this.cursorTrack?.stop()
         this.root = root
         this.round = round
         this.armed = false
@@ -98,15 +100,22 @@ class LockView {
         this.columns = [...root.querySelectorAll<HTMLElement>('[data-col]')].map((el, i) => {
             const strip = el.querySelector<HTMLElement>('[data-strip]')!
             const cells = [...strip.querySelectorAll<HTMLElement>('[data-cell]')]
+            if (edited) strip.querySelector('[data-sel]')?.removeAttribute('data-sel')
             targets[i]?.removeAttribute('data-set')
             return new ColumnView(i, this, el, strip, cells, targets[i], round.height, round.offsets[i] ?? 0)
         })
         restRow$.set(this.columns.map((view) => view.tint))
         this.cursorEl = root.querySelector<HTMLElement>('[data-cursor]')
+        for (const column of this.columns) delete column.el.dataset.active
         this.active = -1
         this.cursorTrack = new Track(round.cursor, this.applyCursor)
-        this.deal(targets)
-        this.hooks?.dealt(round)
+        if (edited) {
+            this.armed = this.columns.length > 0 && this.columns.every((column) => column.set)
+            root.toggleAttribute('data-armed', this.armed)
+        } else {
+            this.deal(targets)
+            this.hooks?.dealt(round)
+        }
     }
 
     private readonly applyCursor = (x: number) => {

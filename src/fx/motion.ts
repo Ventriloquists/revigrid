@@ -61,6 +61,11 @@ export class Track {
         return this.running
     }
 
+    stop() {
+        tasks.delete(this.tick)
+        this.running = false
+    }
+
     set(value: number) {
         this.segments = []
         this.value = value

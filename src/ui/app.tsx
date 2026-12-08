@@ -11,6 +11,7 @@ import { dispatch } from '@/game/controller.ts'
 import { meta$, round$, ui$ } from '@/game/store.ts'
 import { particles } from '@/fx/particles.ts'
 import { installInput } from '@/input/input.ts'
+import { device$ } from '@/input/device.ts'
 
 import '@/fx/director.ts'
 import './styles.css'
@@ -42,6 +43,7 @@ const LOGO = ['R', 'E', 'V', 'I', 'G', 'R', 'I', 'D']
 
 const Boot = () => {
     const { text } = useLocale()
+    const mobile = useValue(device$) === 'mobile'
     const solved = useValue(meta$.solved)
     const best = useValue(meta$.bestStreak)
     return (
@@ -61,14 +63,24 @@ const Boot = () => {
                 <p className="dim">
                     <span className="kw">{'//'}</span>{' '}
                     {text(
-                        'shift the columns until the selection row spells the target. then open the lock.',
-                        'Verschiebe die Spalten, bis die Auswahlreihe dem Ziel entspricht. Schließe dann das Schloss auf.'
+                        'shift each column until its glyph in the selection row matches its target.',
+                        'Verschiebe jede Spalte, bis ihr Zeichen in der Auswahlreihe dem Zielzeichen entspricht.'
                     )}
                 </p>
                 <ul className="splash__rules">
                     <li>
-                        <Key>← →</Key> {text('pick a column', 'Spalte wählen')} <Key>↑ ↓</Key> {text('shift it', 'verschieben')}{' '}
-                        <Key>space</Key> {text('Open', 'Aufschließen')}
+                        {mobile ? (
+                            text(
+                                'Drag a column up or down. When all columns match, tap Open to finish.',
+                                'Ziehe eine Spalte nach oben oder unten. Sobald alle Spalten stimmen, tippe auf Aufschließen.'
+                            )
+                        ) : (
+                            <>
+                                <Key>← →</Key> {text('pick a column', 'Spalte wählen')} <Key>↑ ↓</Key>{' '}
+                                {text('shift it. When all columns match, press', 'verschieben. Sobald alle Spalten stimmen, drücke')}{' '}
+                                <Key>space</Key> {text('to open the lock.', 'zum Aufschließen.')}
+                            </>
+                        )}
                     </li>
                     <li>
                         {text(
@@ -99,7 +111,8 @@ const Boot = () => {
                     </p>
                 )}
                 <div className="splash__cta">
-                    <span className="blink">▮</span> {text('press any key', 'Beliebige Taste drücken')}
+                    <span className="blink">▮</span>{' '}
+                    {mobile ? text('tap to start', 'Zum Starten tippen') : text('press any key', 'Beliebige Taste drücken')}
                 </div>
             </div>
         </Overlay>
@@ -108,6 +121,7 @@ const Boot = () => {
 
 const Pause = () => {
     const { text } = useLocale()
+    const mobile = useValue(device$) === 'mobile'
     return (
         <Overlay label={text('paused', 'Pause')}>
             <header className="panel__title">
@@ -116,7 +130,10 @@ const Pause = () => {
             </header>
             <div className="splash__body">
                 <div className="splash__cta">
-                    <span className="blink">▮</span> {text('press any key to resume', 'Zum Fortsetzen eine beliebige Taste drücken')}
+                    <span className="blink">▮</span>{' '}
+                    {mobile
+                        ? text('tap to resume', 'Zum Fortsetzen tippen')
+                        : text('press any key to resume', 'Zum Fortsetzen eine beliebige Taste drücken')}
                 </div>
             </div>
         </Overlay>

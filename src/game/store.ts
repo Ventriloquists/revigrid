@@ -27,6 +27,7 @@ addEventListener('pagehide', flushMeta)
 document.addEventListener('visibilitychange', () => document.hidden && flushMeta())
 
 export const round$ = observable<Round | null>(null)
+export const externalRoundEdit$ = observable(0)
 
 /**
  * Rewards already credited to `meta$` but still travelling to the HUD. The readout is always

@@ -9,11 +9,13 @@ revigrid is a lockpicking game disguised as a glyph-alignment grid. Shift column
 | Data    | `src/game/data.ts`       | All tunables: glyph sets, palette, hands, ranks, costs, timings. Balance changes go here. |
 | Rules   | `src/game/rules.ts`      | Pure functions: lock generation, hand evaluation, settlement.                         |
 | State   | `src/game/store.ts`      | legend-state observables: persisted `meta$`, per-lock `round$`, view-only `ui$`.     |
-| Control | `src/game/controller.ts` | The phase × intent transition table. This is the only writer of game state.       |
+| Control | `src/game/controller.ts` | The phase × intent transition table. Handles all player-initiated writes.       |
 | FX      | `src/fx/`                | Director maps game events to imperative motion, procedural audio, and particles.   |
 | UI      | `src/ui/`                | React renders structure only. It doesn't render per frame.                        |
 
 The controller emits typed `GameEvent`s on `bus`. Presentation subscribes and never mutates game state. The only exception is `ui$.display`: the lagging wallet readout, always `meta − in-flight rewards`, which reward flyers release as they land so it can never overshoot.
+
+The browser API (`src/game/global.ts`) uses accessors for the fixed language, device, and state fields. State branches use path-based proxies: an accessor alone cannot intercept `state.round.offsets[0] = 1`. Reads resolve against the existing stores; writes notify them without polling or mirroring state. External round edits refresh the imperative lock view without replaying deal effects or changing the normal input animation path.
 
 ## Phase machine
 
