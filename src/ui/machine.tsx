@@ -154,7 +154,6 @@ const Bay = () => {
                     </div>
                 )}
             </div>
-            <Results />
         </section>
     )
 }
@@ -194,5 +193,6 @@ export const Machine = () => (
             <HandLine />
             <TurnKey />
         </footer>
+        <Results />
     </section>
 )

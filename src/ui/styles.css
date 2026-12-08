@@ -1043,11 +1043,11 @@ body {
     --w: min(500px, calc(var(--machine-w) - 40px));
 
     position: absolute;
-    top: calc(var(--band-top) + var(--cell) + 10px);
-    left: 50%;
+    inset: 0;
     z-index: 5;
     width: var(--w);
-    margin-left: calc(var(--w) / -2);
+    height: fit-content;
+    margin: auto;
     background: var(--paper);
     box-shadow:
         0 0 0 1px var(--ui-line),
@@ -1067,11 +1067,11 @@ body {
 
     &::before {
         top: -6px;
-        transform: scaleY(-1);
     }
 
     &::after {
         bottom: -6px;
+        transform: scaleY(-1);
     }
 }
 
@@ -1183,6 +1183,16 @@ body {
     padding: 8px 14px 10px;
     font-size: 12px;
     border-top: 1px dashed var(--ui-line-strong);
+}
+
+.results__next {
+    flex-basis: 100%;
+    order: 1;
+    justify-content: center;
+    padding: 8px 6px;
+    margin: 0;
+    font-weight: 700;
+    border: 1px solid var(--ui-line-strong);
 }
 
 .results__extend {

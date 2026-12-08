@@ -114,7 +114,7 @@ export const Results = () => {
                         </motion.div>
                     )}
                     <footer className="results__actions">
-                        <Action intent="confirm" keys="space">
+                        <Action intent="confirm" keys="space" className="results__next">
                             next lock
                         </Action>
                         {cost !== null && (

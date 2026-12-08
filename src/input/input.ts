@@ -54,15 +54,18 @@ export const installInput = () => {
     }
 }
 
-/** Vertical drag or wheel on a column shifts it one cell per threshold crossed. */
+/** Vertical drag or wheel on a column shifts it one cell per threshold crossed; a tap without drag turns. */
 export const columnGestures = (col: number) => {
     let origin: number | null = null
+    let dragged = false
     let wheel = 0
     let wheelAt = 0
     return {
         onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+            if (event.button !== 0) return
             dispatch('select', col)
             origin = event.clientY
+            dragged = false
             event.currentTarget.setPointerCapture(event.pointerId)
         },
         onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
@@ -72,8 +75,13 @@ export const columnGestures = (col: number) => {
             if (Math.abs(delta) < step * 0.55) return
             dispatch(delta < 0 ? 'up' : 'down')
             origin += Math.sign(delta) * step * 0.55
+            dragged = true
         },
         onPointerUp: () => {
+            if (origin !== null && !dragged) dispatch('turn')
+            origin = null
+        },
+        onPointerCancel: () => {
             origin = null
         },
         onWheel: (event: React.WheelEvent<HTMLElement>) => {
