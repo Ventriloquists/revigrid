@@ -35,6 +35,8 @@ window.game.gilded.latin = null // follow earned progress again
 
 On `localhost`, `127.0.0.1`, or `[::1]`, the development server tries to copy your production progress at startup if there is no local save, or if the local balance is below 1,000 black bits and every color balance is zero. It never writes back to production. The production release must include the save-export page. If the iframe cannot return a valid save within three seconds (for example, because the browser partitions cross-site storage), the game starts normally with your local progress.
 
+To diagnose an import, open the local browser console, enable Info messages, filter for `ReviGrid save import`, and reload. The trace shows the eligibility decision, iframe load, reply, and final save choice. To compare storage visibility, open the [production exporter](https://ventriloquists.ai/revigrid/save-export.html) directly in the same profile and check its console for `First-party storage check`. A save present there but absent in `Embedded storage check` indicates that the iframe sees different storage.
+
 Run `pnpm install` and `pnpm build` to generate a static site in `dist/`.
 The **Publish Web** workflow publishes that directory to the `web` branch on
 pushes to `main`. It can also be run manually from `main`.

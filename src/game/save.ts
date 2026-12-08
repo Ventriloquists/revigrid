@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { COLORS, LENGTH, RENAMED_SETS, SETS, STARTER_POOL, STARTER_SET } from './data.ts'
 import { shuffle } from './rules.ts'
-import { isLocalOrigin, requestProductionSave, SAVE_KEY } from './save-bridge.ts'
+import { isLocalOrigin, requestProductionSave, SAVE_KEY, traceImport } from './save-bridge.ts'
 
 const VERSION = 1
 
@@ -67,28 +67,45 @@ const decodeSave = (raw: string): Meta => {
 }
 
 export const loadMeta = async (): Promise<Meta> => {
+    const loopback = isLocalOrigin(location.origin)
+    const topLevel = globalThis.window === window.top
+    const diagnostics = loopback || import.meta.env.DEV
+    if (diagnostics) traceImport('Startup', { origin: location.origin, dev: import.meta.env.DEV, loopback, topLevel })
     try {
         const storage = globalThis.window.localStorage
         const raw = storage.getItem(SAVE_KEY)
         const local = raw === null ? null : decodeSave(raw)
         const eligible = !local || (local.bits < 1000 && COLORS.every((color) => local.colors[color] === 0))
-        if (eligible && import.meta.env.DEV && globalThis.window === window.top && isLocalOrigin(location.origin)) {
+        const attempt = eligible && import.meta.env.DEV && topLevel && loopback
+        if (diagnostics)
+            traceImport(attempt ? 'Attempting import' : 'Skipping import', {
+                localSavePresent: raw !== null,
+                bits: local?.bits,
+                colors: local?.colors,
+                eligible,
+            })
+        if (attempt) {
             const remote = await requestProductionSave()
             const latest = storage.getItem(SAVE_KEY)
-            if (latest !== raw) return latest === null ? freshMeta() : decodeSave(latest)
+            if (latest !== raw) {
+                traceImport('Local save changed during request; using latest local state')
+                return latest === null ? freshMeta() : decodeSave(latest)
+            }
             if (remote !== null) {
                 try {
                     const imported = decodeSave(remote)
                     storage.setItem(SAVE_KEY, JSON.stringify(imported))
+                    traceImport('Production save validated and persisted locally', { bits: imported.bits, colors: imported.colors })
                     return imported
                 } catch (error) {
-                    console.warn('unable to import production save', error)
+                    console.warn('[ReviGrid save import] Could not decode or persist received save', error)
                 }
+                traceImport(local ? 'Keeping local save' : 'Starting fresh')
             }
         }
         return local ?? freshMeta()
     } catch (error) {
-        console.warn('unable to read save', error)
+        console.warn('[ReviGrid save import] Local save read failed; starting fresh', error)
     }
     return freshMeta()
 }
