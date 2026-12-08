@@ -163,10 +163,80 @@ body {
 /* hud */
 
 .topbar {
+    z-index: auto;
     display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
     align-items: center;
     justify-content: space-between;
     padding: 10px 16px 0;
+}
+
+.brand-group {
+    position: relative;
+    z-index: 31;
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.language-picker {
+    position: relative;
+    font-size: 12px;
+    font-weight: 600;
+
+    [role='combobox'],
+    [role='listbox'] {
+        color: var(--ui-ink);
+        background: var(--panel);
+        border: 1px solid var(--ui-line-strong);
+        box-shadow: var(--lift);
+    }
+
+    [role='combobox'] {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        height: 30px;
+        padding: 0 9px;
+        font: inherit;
+        cursor: pointer;
+
+        span {
+            color: var(--sky-fg);
+        }
+    }
+
+    [role='listbox'] {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        min-width: max-content;
+        padding: 3px;
+    }
+
+    [role='option'] {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        width: 100%;
+        padding: 6px 9px;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        background: transparent;
+        border: 0;
+
+        span {
+            width: 1em;
+            color: var(--sky-fg);
+        }
+
+        &:hover,
+        &[data-active] {
+            background: var(--sky-bg);
+        }
+    }
 }
 
 .brand {
@@ -404,7 +474,7 @@ body {
         position: absolute;
         right: 22px;
         color: #263a31;
-        content: '88.88';
+        content: attr(data-clock-mask);
         opacity: 0.07;
     }
 
@@ -524,7 +594,7 @@ body {
         font-size: 9px;
         letter-spacing: 0.1em;
         color: #6f8077;
-        content: 'TARGET';
+        content: attr(data-label);
     }
 }
 
@@ -1080,7 +1150,7 @@ body {
     gap: 12px;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 14px 6px;
+    padding: 10px 14px 8px;
     font-size: 11px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1099,7 +1169,7 @@ body {
     grid-template-columns: auto 1fr;
     gap: 16px;
     align-items: start;
-    padding: 10px 14px 8px;
+    padding: 14px 14px 12px;
 }
 
 .stamp {
@@ -1120,7 +1190,7 @@ body {
 
 .ledger {
     display: grid;
-    gap: 3px;
+    gap: 7px;
     margin: 0;
 
     div {
@@ -1163,7 +1233,7 @@ body {
 }
 
 .results__glyph {
-    padding: 6px 14px;
+    padding: 8px 14px;
     background: var(--amber-bg);
     border-top: 1px dashed var(--amber-mid);
 

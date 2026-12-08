@@ -2,6 +2,9 @@
 
 **A grid-like game.**
 
+ReviGrid follows your browser’s preferred language (English or German).
+Use the language selector beside the title to override it, or select Auto to follow the browser again.
+
 ![Preview](./preview.png)
 
 ## Web release

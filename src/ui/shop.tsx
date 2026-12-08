@@ -1,9 +1,11 @@
 import { useValue } from '@legendapp/state/react'
 import { motion } from 'motion/react'
 
-import { Action, Key } from './hud.tsx'
+import { COLORS, LENGTH, gameText, type Cost } from '../game/data'
 
-import { COLORS, LENGTH, type Cost } from '@/game/data.ts'
+import { Action, Key } from './hud.tsx'
+import { useLocale } from './locale'
+
 import { dispatch, shopItems, type ShopItem } from '@/game/controller.ts'
 import { canAfford } from '@/game/rules.ts'
 import { meta$, ui$, type Display } from '@/game/store.ts'
@@ -11,16 +13,19 @@ import { meta$, ui$, type Display } from '@/game/store.ts'
 /** Glyphs shown per cartridge face; larger sets show a remainder count. */
 const PREVIEW = 20
 
-const CostLine = ({ cost, wallet }: { cost: Cost; wallet: Display }) => (
-    <span className="cost">
-        {COLORS.filter((color) => cost[color]).map((color) => (
-            <span key={color} className="cost__item" data-tint={color} data-short={wallet[color] < cost[color]! || undefined}>
-                <i className="cost__coin" />
-                {cost[color]}
-            </span>
-        ))}
-    </span>
-)
+const CostLine = ({ cost, wallet }: { cost: Cost; wallet: Display }) => {
+    const { language } = useLocale()
+    return (
+        <span className="cost">
+            {COLORS.filter((color) => cost[color]).map((color) => (
+                <span key={color} className="cost__item" data-tint={color} data-short={wallet[color] < cost[color]! || undefined}>
+                    <i className="cost__coin" role="img" aria-label={gameText(color, language)} />
+                    {cost[color]}
+                </span>
+            ))}
+        </span>
+    )
+}
 
 const stateOf = (item: ShopItem, wallet: Display) => {
     if (item.kind === 'set') {
@@ -35,10 +40,16 @@ const stateOf = (item: ShopItem, wallet: Display) => {
 }
 
 const Card = ({ item, index, selected, wallet }: { item: ShopItem; index: number; selected: boolean; wallet: Display }) => {
+    const { language, text } = useLocale()
     const armed = useValue(ui$.resetArmed)
     const pool = useValue(meta$.pool)
     const state = stateOf(item, wallet)
-    const head = item.kind === 'set' ? item.set.id : item.kind
+    const head =
+        item.kind === 'set'
+            ? gameText(item.set.id, language)
+            : item.kind === 'extend'
+              ? text('extend', 'erweitern')
+              : text('reset', 'zurücksetzen')
     return (
         <li
             className="card"
@@ -77,24 +88,33 @@ const Card = ({ item, index, selected, wallet }: { item: ShopItem; index: number
             </div>
             <footer className="card__foot">
                 {item.kind === 'set' &&
-                    (item.owned ? <span className="ok">installed</span> : <CostLine cost={item.cost} wallet={wallet} />)}
+                    (item.owned ? (
+                        <span className="ok">{text('installed', 'installiert')}</span>
+                    ) : (
+                        <CostLine cost={item.cost} wallet={wallet} />
+                    ))}
                 {item.kind === 'extend' &&
                     (item.cost === null ? (
-                        <span className="dim">max length</span>
+                        <span className="dim">{text('max length', 'Maximallänge')}</span>
                     ) : (
                         <span className="cost__item" data-tint="ink" data-short={wallet.bits < item.cost || undefined}>
-                            <i className="cost__coin" />
+                            <i className="cost__coin" role="img" aria-label={text('bits', 'Bits')} />
                             {item.cost}
                         </span>
                     ))}
-                {item.kind === 'reset' && <span className={armed ? 'bad' : 'dim'}>{armed ? 'again to wipe' : 'wipe save'}</span>}
+                {item.kind === 'reset' && (
+                    <span className={armed ? 'bad' : 'dim'}>
+                        {armed ? text('again to wipe', 'Löschen bestätigen') : text('wipe save', 'Spielstand löschen')}
+                    </span>
+                )}
             </footer>
-            {item.kind === 'set' && item.owned && <span className="card__stamp">owned</span>}
+            {item.kind === 'set' && item.owned && <span className="card__stamp">{text('owned', 'im Besitz')}</span>}
         </li>
     )
 }
 
 export const Shop = () => {
+    const { text } = useLocale()
     const selected = useValue(ui$.shop)
     const wallet = useValue(ui$.display)
     useValue(meta$)
@@ -116,9 +136,11 @@ export const Shop = () => {
             >
                 <header className="panel__title">
                     <span>
-                        <b>inventory</b> · glyph cartridges
+                        <b>{text('inventory', 'Inventar')}</b> · {text('glyph cartridges', 'Glyphenmodule')}
                     </span>
-                    <span className="dim">new glyphs enter the pool on S/A ranks</span>
+                    <span className="dim">
+                        {text('new glyphs enter the pool on S/A ranks', 'Mit Rang S oder A kommen neue Glyphen in den Vorrat')}
+                    </span>
                 </header>
                 <ol className="shop__grid">
                     {items.map((item, index) => (
@@ -133,13 +155,14 @@ export const Shop = () => {
                 </ol>
                 <footer className="shop__foot">
                     <span>
-                        <Key>← → ↑ ↓</Key>browse
+                        <Key>← → ↑ ↓</Key>
+                        {text('browse', 'blättern')}
                     </span>
                     <Action intent="confirm" keys="enter">
-                        acquire
+                        {text('acquire', 'kaufen')}
                     </Action>
                     <Action intent="back" keys="esc">
-                        close
+                        {text('close', 'schließen')}
                     </Action>
                 </footer>
             </motion.section>

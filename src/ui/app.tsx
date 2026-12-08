@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
 
 import { Backdrop, Footer, Header, Key } from './hud.tsx'
+import { useLocale } from './locale.ts'
 import { Machine } from './machine.tsx'
 import { Shop } from './shop.tsx'
 
@@ -40,10 +41,11 @@ const attachParticles = (el: HTMLCanvasElement | null) => particles.attach(el)
 const LOGO = ['R', 'E', 'V', 'I', 'G', 'R', 'I', 'D']
 
 const Boot = () => {
+    const { text } = useLocale()
     const solved = useValue(meta$.solved)
     const best = useValue(meta$.bestStreak)
     return (
-        <Overlay label="start">
+        <Overlay label={text('start', 'Start')}>
             <header className="panel__title">
                 <span>revigrid</span>
                 <span className="dim">v0.1</span>
@@ -57,47 +59,69 @@ const Boot = () => {
                     ))}
                 </div>
                 <p className="dim">
-                    <span className="kw">{'//'}</span> shift the columns until the selection row spells the target. turn the key.
+                    <span className="kw">{'//'}</span>{' '}
+                    {text(
+                        'shift the columns until the selection row spells the target. then open the lock.',
+                        'Verschiebe die Spalten, bis die Auswahlreihe dem Ziel entspricht. Schließe dann das Schloss auf.'
+                    )}
                 </p>
                 <ul className="splash__rules">
                     <li>
-                        <Key>← →</Key> pick a column <Key>↑ ↓</Key> shift it <Key>space</Key> turn
+                        <Key>← →</Key> {text('pick a column', 'Spalte wählen')} <Key>↑ ↓</Key> {text('shift it', 'verschieben')}{' '}
+                        <Key>space</Key> {text('Open', 'Aufschließen')}
                     </li>
-                    <li>faster turns pay more bits and unlock new glyphs</li>
                     <li>
-                        align matching <i className="swatch" data-tint="rose" />
+                        {text(
+                            'open locks faster to earn more bits and unlock new glyphs',
+                            'Öffne Schlösser schneller, um mehr Bits zu verdienen und neue Glyphen freizuschalten.'
+                        )}
+                    </li>
+                    <li>
+                        {text('align matching', 'Kombiniere')} <i className="swatch" data-tint="rose" />
                         <i className="swatch" data-tint="mint" />
                         <i className="swatch" data-tint="sky" />
-                        <i className="swatch" data-tint="amber" /> colors for hands — pair, three, flush, spectrum…
+                        <i className="swatch" data-tint="amber" />{' '}
+                        {text(
+                            'colors for hands — pair, three, flush, spectrum…',
+                            'Farben für Kombinationen wie Paar, Drilling, Flush oder Spektrum.'
+                        )}
                     </li>
-                    <li>turning a misaligned lock jams it: +1.5s and your streak breaks</li>
+                    <li>
+                        {text(
+                            'try to open a misaligned lock and it jams: +1.5s and your streak breaks',
+                            'Versuchst du zu früh aufzuschließen, klemmt das Schloss: Du verlierst 1,5 s und deine Serie endet.'
+                        )}
+                    </li>
                 </ul>
                 {solved > 0 && (
                     <p className="dim">
-                        {solved} locks opened · best streak {best}
+                        {text(`${solved} locks opened · best streak ${best}`, `Geöffnete Schlösser: ${solved} · Beste Serie: ${best}`)}
                     </p>
                 )}
                 <div className="splash__cta">
-                    <span className="blink">▮</span> press any key
+                    <span className="blink">▮</span> {text('press any key', 'Beliebige Taste drücken')}
                 </div>
             </div>
         </Overlay>
     )
 }
 
-const Pause = () => (
-    <Overlay label="paused">
-        <header className="panel__title">
-            <span>paused</span>
-            <span className="dim">timer halted</span>
-        </header>
-        <div className="splash__body">
-            <div className="splash__cta">
-                <span className="blink">▮</span> press any key to resume
+const Pause = () => {
+    const { text } = useLocale()
+    return (
+        <Overlay label={text('paused', 'Pause')}>
+            <header className="panel__title">
+                <span>{text('paused', 'Pause')}</span>
+                <span className="dim">{text('timer halted', 'Uhr angehalten')}</span>
+            </header>
+            <div className="splash__body">
+                <div className="splash__cta">
+                    <span className="blink">▮</span> {text('press any key to resume', 'Zum Fortsetzen eine beliebige Taste drücken')}
+                </div>
             </div>
-        </div>
-    </Overlay>
-)
+        </Overlay>
+    )
+}
 
 export const App = () => {
     const phase = useValue(ui$.phase)

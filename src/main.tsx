@@ -3,9 +3,11 @@ import { createRoot } from 'react-dom/client'
 
 import { COLUMN, PALETTE, UI_COLORS } from '@/game/data.ts'
 import { App } from '@/ui/app.tsx'
+import { installLocale } from '@/ui/locale.ts'
 
 import './main.css'
 
+installLocale()
 const root = document.documentElement
 for (const [tint, shades] of Object.entries(PALETTE))
     for (const [shade, value] of Object.entries(shades)) root.style.setProperty(`--${tint}-${shade}`, value)

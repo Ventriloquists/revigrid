@@ -1,12 +1,19 @@
 import { useValue } from '@legendapp/state/react'
 import { useMemo, type ReactNode } from 'react'
 
-import { COLORS, PALETTE, type Tint } from '@/game/data.ts'
+import { LanguagePicker } from './language-picker.tsx'
+import { useLocale } from './locale.ts'
+
+import { COLORS, PALETTE, gameText, type Tint } from '@/game/data.ts'
 import { dispatch, pendingGlyphs, type Intent } from '@/game/controller.ts'
 import type { HandHit } from '@/game/rules.ts'
 import { meta$, ui$, type Phase } from '@/game/store.ts'
 
-export const Key = ({ children }: { children: ReactNode }) => <kbd className="key">{children}</kbd>
+export const Key = ({ children }: { children: ReactNode }) => {
+    const { language } = useLocale()
+    const keys: Record<string, string> = { space: 'Leertaste', enter: 'Eingabe', 'any key': 'beliebige Taste' }
+    return <kbd className="key">{language === 'de' && typeof children === 'string' ? (keys[children] ?? children) : children}</kbd>
+}
 
 /** A key hint that also works by pointer. It never takes focus, so Space/Enter can't re-trigger it. */
 export const Action = ({
@@ -31,44 +38,53 @@ export const Action = ({
     </button>
 )
 
-export const HandChip = ({ hit }: { hit: HandHit }) => (
-    <span className="chip" data-tint={hit.tint}>
-        <span className="chip__label">{hit.label}</span>
-        {Object.entries(hit.colors)
-            .filter(([, n]) => n)
-            .map(([color, n]) => (
-                <span key={color} className="chip__pay" style={{ color: PALETTE[color as Tint].fg }}>
-                    +{n}
-                    <i className="swatch" data-tint={color} />
-                </span>
-            ))}
-        {hit.bits > 0 && <span className="chip__pay">+{hit.bits}b</span>}
-    </span>
-)
+export const HandChip = ({ hit }: { hit: HandHit }) => {
+    const { language } = useLocale()
+    return (
+        <span className="chip" data-tint={hit.tint}>
+            <span className="chip__label">{gameText(hit.label, language)}</span>
+            {Object.entries(hit.colors)
+                .filter(([, n]) => n)
+                .map(([color, n]) => (
+                    <span key={color} className="chip__pay" style={{ color: PALETTE[color as Tint].fg }}>
+                        +{n}
+                        <i className="swatch" data-tint={color} />
+                    </span>
+                ))}
+            {hit.bits > 0 && <span className="chip__pay">+{hit.bits}b</span>}
+        </span>
+    )
+}
 
 const Counter = ({ id }: { id: (typeof COLORS)[number] | 'bits' }) => {
     const value = useValue(() => ui$.display[id].get())
+    const { language } = useLocale()
     return (
-        <span className="wallet__item" data-hud={id} data-tint={id === 'bits' ? 'ink' : id} title={id}>
+        <span className="wallet__item" data-hud={id} data-tint={id === 'bits' ? 'ink' : id} title={gameText(id, language)}>
             <i className="wallet__coin" />
             <span className="wallet__value">{value}</span>
         </span>
     )
 }
 
-export const Header = () => (
-    <header className="topbar">
-        <span className="brand">
-            <i className="brand__mark">▦</i>revigrid
-        </span>
-        <div className="wallet">
-            <Counter id="bits" />
-            {COLORS.map((color) => (
-                <Counter key={color} id={color} />
-            ))}
-        </div>
-    </header>
-)
+export const Header = () => {
+    return (
+        <header className="topbar">
+            <div className="brand-group">
+                <span className="brand">
+                    <i className="brand__mark">▦</i>revigrid
+                </span>
+                <LanguagePicker />
+            </div>
+            <div className="wallet">
+                <Counter id="bits" />
+                {COLORS.map((color) => (
+                    <Counter key={color} id={color} />
+                ))}
+            </div>
+        </header>
+    )
+}
 
 /** Faint drifting field of the player's own pool glyphs; a single compositor-animated layer. */
 export const Backdrop = () => {
@@ -106,30 +122,31 @@ export const Backdrop = () => {
 }
 
 /** `tap` is the intent a pointer press sends; hints without one are directional and display-only. */
-type Hint = [keys: string, label: string, intents: string, tap?: Intent]
-const INVENTORY: Hint = ['i', 'inventory', 'inventory', 'inventory']
+type Hint = [keys: string, label: string, german: string, intents: string, tap?: Intent]
+const INVENTORY: Hint = ['i', 'inventory', 'Inventar', 'inventory', 'inventory']
 const STEER: Hint[] = [
-    ['← →', 'column', 'left right select'],
-    ['↑ ↓', 'shift', 'up down'],
-    ['space', 'turn', 'turn', 'turn'],
-    ['esc', 'pause', 'back', 'back'],
+    ['← →', 'column', 'Spalte', 'left right select'],
+    ['↑ ↓', 'shift', 'verschieben', 'up down'],
+    ['space', 'Open', 'Aufschließen', 'turn', 'turn'],
+    ['esc', 'pause', 'Pause', 'back', 'back'],
     INVENTORY,
 ]
 const HINTS: Record<Phase, Hint[]> = {
-    boot: [['any key', 'begin', 'any', 'any']],
+    boot: [['any key', 'begin', 'starten', 'any', 'any']],
     dealing: STEER,
     play: STEER,
-    paused: [['any key', 'resume', 'any', 'any'], INVENTORY],
+    paused: [['any key', 'resume', 'fortsetzen', 'any', 'any'], INVENTORY],
     turning: [],
-    results: [['space', 'next', 'turn confirm', 'confirm'], ['e', 'extend', 'extend', 'extend'], INVENTORY],
+    results: [['space', 'next', 'weiter', 'turn confirm', 'confirm'], ['e', 'extend', 'erweitern', 'extend', 'extend'], INVENTORY],
     shop: [
-        ['← → ↑ ↓', 'browse', 'left right up down'],
-        ['enter', 'acquire', 'confirm turn select', 'confirm'],
-        ['esc', 'close', 'back inventory', 'back'],
+        ['← → ↑ ↓', 'browse', 'blättern', 'left right up down'],
+        ['enter', 'acquire', 'kaufen', 'confirm turn select', 'confirm'],
+        ['esc', 'close', 'schließen', 'back inventory', 'back'],
     ],
 }
 
 export const Footer = () => {
+    const { text } = useLocale()
     const phase = useValue(ui$.phase)
     const pool = useValue(meta$.pool)
     const muted = useValue(meta$.muted)
@@ -141,24 +158,24 @@ export const Footer = () => {
     return (
         <footer className="statusbar">
             <div className="statusbar__hints">
-                {HINTS[phase].map(([keys, label, intents, tap]) =>
+                {HINTS[phase].map(([keys, label, german, intents, tap]) =>
                     tap ? (
                         <Action key={label} intent={tap} keys={keys} className="hint" data-hint={intents}>
-                            {label}
+                            {text(label, german)}
                         </Action>
                     ) : (
                         <span key={label} className="hint" data-hint={intents}>
                             <Key>{keys}</Key>
-                            {label}
+                            {text(label, german)}
                         </span>
                     )
                 )}
                 <Action intent="mute" keys="m" className="hint" data-hint="mute">
-                    {muted ? 'unmute' : 'mute'}
+                    {muted ? text('unmute', 'Ton an') : text('mute', 'Ton aus')}
                 </Action>
             </div>
             <div className="pool">
-                <span className="pool__label">pool</span>
+                <span className="pool__label">{text('pool', 'Vorrat')}</span>
                 <span className="pool__glyphs">
                     {pool.map((glyph) => (
                         <span key={glyph} className="pool__glyph" data-pool-glyph={glyph}>
@@ -166,7 +183,7 @@ export const Footer = () => {
                         </span>
                     ))}
                 </span>
-                <span className="dim">{pending > 0 ? `+${pending} locked` : ''}</span>
+                <span className="dim">{pending > 0 ? `+${pending} ${text('locked', 'gesperrt')}` : ''}</span>
             </div>
         </footer>
     )

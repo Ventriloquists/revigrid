@@ -2,12 +2,14 @@ import { useValue } from '@legendapp/state/react'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 
 import { HandChip, Key } from './hud.tsx'
+import { useLocale } from './locale'
 import { Results } from './results.tsx'
 
 import { COLUMN, PALETTE, RANKS } from '@/game/data.ts'
 import { dispatch } from '@/game/controller.ts'
 import { evaluateHands, streakFactor, type Cell } from '@/game/rules.ts'
 import { meta$, round$, ui$ } from '@/game/store.ts'
+import { attachClock } from '@/fx/director.ts'
 import { lockView, restRow$ } from '@/fx/lock-view.ts'
 import { columnGestures } from '@/input/input.ts'
 
@@ -28,6 +30,7 @@ const zones = (() => {
 })()
 
 const Head = () => {
+    const { language, text } = useLocale()
     const solved = useValue(meta$.solved)
     const opened = useValue(() => ui$.results.get()?.lock)
     const length = useValue(meta$.length)
@@ -36,28 +39,29 @@ const Head = () => {
     return (
         <header className="machine__head">
             <span className="plate">
-                <small>lock</small>
+                <small>{text('lock', 'Schloss')}</small>
                 <b>{String(opened ?? solved + 1).padStart(4, '0')}</b>
             </span>
             <span className="plate plate--dim">
-                <small>len</small>
+                <small>{text('len', 'Länge')}</small>
                 <b>{length}</b>
-                <small>h</small>
+                <small>{text('h', 'H')}</small>
                 <b>{height ?? '–'}</b>
             </span>
-            <span className="lcd">
-                <span data-clock>00.00</span>
+            <span className="lcd" data-clock-mask={text('88.88', '88,88')}>
+                <span data-clock ref={attachClock} />
                 <small>s</small>
             </span>
             <span className="plate plate--combo" data-hot={streak > 0 || undefined} key={streak}>
-                <small>combo</small>
-                <b>×{streakFactor(streak).toFixed(1)}</b>
+                <small>{text('combo', 'Kombo')}</small>
+                <b>×{streakFactor(streak).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b>
             </span>
         </header>
     )
 }
 
 const Gauge = () => {
+    const { language, text } = useLocale()
     const par = useValue(() => round$.par.get())
     const best = useValue((): number | undefined => meta$.best[meta$.length.get()]!.get())
     const bestAt = par && best !== undefined ? Math.min(1, best / (par * GAUGE_SPAN)) : null
@@ -67,7 +71,11 @@ const Gauge = () => {
                 <div className="gauge__spent" data-par-fill />
             </div>
             {bestAt !== null && (
-                <div className="gauge__best" style={{ '--at': bestAt } as React.CSSProperties} title="personal best" />
+                <div
+                    className="gauge__best"
+                    style={{ '--at': bestAt } as React.CSSProperties}
+                    title={text('personal best', 'persönliche Bestzeit')}
+                />
             )}
             <div className="gauge__marker" data-par-marker />
             <div className="gauge__labels">
@@ -76,17 +84,22 @@ const Gauge = () => {
                         {stop.id}
                     </span>
                 ))}
-                <span className="gauge__par">{par ? `par ${(par / 1000).toFixed(2)}s` : ''}</span>
+                <span className="gauge__par">
+                    {par
+                        ? `${text('par', 'Soll')} ${(par / 1000).toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${text('s', ' s')}`
+                        : ''}
+                </span>
             </div>
         </div>
     )
 }
 
 const Screen = () => {
+    const { text } = useLocale()
     const target = useValue(() => round$.target.get())
     const id = useValue(() => round$.id.get())
     return (
-        <section className="screen" aria-label="target sequence">
+        <section className="screen" data-label={text('TARGET', 'ZIEL')} aria-label={text('target sequence', 'Zielsequenz')}>
             <div className="screen__cells">
                 {target?.map((glyph, i) => (
                     <div key={`${id}-${i}`} className="tcell" data-target-cell={i}>
@@ -159,27 +172,31 @@ const Bay = () => {
 }
 
 const HandLine = () => {
+    const { text } = useLocale()
     const row = useValue(restRow$)
     const hits = useMemo(() => evaluateHands(row), [row])
     return (
         <div className="hands">
-            <span className="hands__label">hand</span>
+            <span className="hands__label">{text('hand', 'Hand')}</span>
             {hits.length > 0 ? hits.map((hit) => <HandChip key={hit.id} hit={hit} />) : <span className="dim">—</span>}
         </div>
     )
 }
 
-const TurnKey = () => (
-    <button type="button" className="turnkey" tabIndex={-1} onPointerDown={() => dispatch('turn')}>
-        <span className="turnkey__label">
-            <b>turn</b>
-            <Key>space</Key>
-        </span>
-        <span className="turnkey__plate" data-keyhole>
-            <i className="turnkey__hole" />
-        </span>
-    </button>
-)
+const TurnKey = () => {
+    const { text } = useLocale()
+    return (
+        <button type="button" className="turnkey" tabIndex={-1} onPointerDown={() => dispatch('turn')}>
+            <span className="turnkey__label">
+                <b>{text('Open', 'Aufschließen')}</b>
+                <Key>space</Key>
+            </span>
+            <span className="turnkey__plate" data-keyhole>
+                <i className="turnkey__hole" />
+            </span>
+        </button>
+    )
+}
 
 export const Machine = () => (
     <section className="machine">

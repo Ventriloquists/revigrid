@@ -35,6 +35,8 @@ Everything lives on one machine (`ui/machine.tsx`), and the lock is the metaphor
 
 Every key hint that maps to a single intent is also an `Action` button (`ui/hud.tsx`), so the whole loop is playable by pointer and touch. Actions dispatch on `pointerdown` and never take focus, so keyboard input can't trigger them twice.
 
+The header language selector is independent of the game save and phase machine. Tab reaches it on the start screen; Shift+Tab allows backward focus navigation during play. Arrow keys navigate its options, Enter selects, and Escape dismisses without changing the language or triggering a game action.
+
 ## Audio
 
 All sound is synthesized on the fly with raw Web Audio: filtered noise bursts, modal bell partials, and pitch-dropped thumps. There are no samples. Impact sounds are scheduled at `press + animation duration − output latency`, so each click lands on the frame where the motion stops. Columns have their own pentatonic pitch and stereo position.

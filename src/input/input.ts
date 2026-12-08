@@ -1,5 +1,6 @@
 import { TIMING } from '@/game/data.ts'
 import { dispatch, interrupt, present, type Intent } from '@/game/controller.ts'
+import { ui$ } from '@/game/store.ts'
 
 const BINDINGS: Record<string, Intent> = {
     ArrowLeft: 'left',
@@ -29,6 +30,7 @@ export const installInput = () => {
     let lastRepeat = 0
     const onKey = (event: KeyboardEvent) => {
         if (event.metaKey || event.ctrlKey || event.altKey) return
+        if (event.code === 'Tab' && (event.shiftKey || ui$.phase.peek() === 'boot')) return
         const intent = BINDINGS[event.code] ?? 'any'
         if (intent !== 'any' || event.key.length === 1) event.preventDefault()
         if (event.repeat) {

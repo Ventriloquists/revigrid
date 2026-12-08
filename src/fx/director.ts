@@ -7,6 +7,7 @@ import { COLORS, PALETTE, RANKS, TIMING, UI_COLORS, type ColorId } from '@/game/
 import { bus, type GameEvent } from '@/game/events.ts'
 import { rankFor } from '@/game/rules.ts'
 import { elapsed, holdDisplay, meta$, round$, ui$, type Results } from '@/game/store.ts'
+import { language$ } from '@/ui/locale.ts'
 
 const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)
 const after = (ms: number, fn: () => void) => {
@@ -198,7 +199,12 @@ const handlers: { [K in GameEvent['type']]?: (event: Extract<GameEvent, { type: 
                 speed: 170,
                 size: 3,
             })
-        floatText(centerOf($('[data-clock]')), `+${(penalty / 1000).toFixed(1)}s`, UI_COLORS.bad)
+        const seconds = (penalty / 1000).toFixed(1)
+        floatText(
+            centerOf($('[data-clock]')),
+            language$.peek() === 'de' ? `+${seconds.replace('.', ',')} s` : `+${seconds}s`,
+            UI_COLORS.bad
+        )
     },
     turn: ({ results }) => {
         held.landers = hold(results)
@@ -246,7 +252,7 @@ const handlers: { [K in GameEvent['type']]?: (event: Extract<GameEvent, { type: 
         sfx.purchase()
         sfx.glyph()
         const at = centerOf($('[data-hud="bits"]'))
-        floatText(at, `len ${length}`, UI_COLORS.ink)
+        floatText(at, `${language$.peek() === 'de' ? 'Länge' : 'len'} ${length}`, UI_COLORS.ink)
         particles.burst(at, { colors: ink, count: 18, speed: 220 })
     },
     pause: () => sfx.pause(true),
@@ -262,17 +268,25 @@ const handlers: { [K in GameEvent['type']]?: (event: Extract<GameEvent, { type: 
 bus.on((event) => (handlers[event.type] as ((event: GameEvent) => void) | undefined)?.(event))
 
 /** Clock readout and par meter, written directly to the DOM only while a round is live. */
-const readout = { running: false, text: '', rank: '' }
+const readout = { running: false, digits: '00.00', rank: '', element: null as HTMLElement | null }
+const renderClock = () => {
+    if (readout.element) readout.element.textContent = language$.peek() === 'de' ? readout.digits.replace('.', ',') : readout.digits
+}
+export const attachClock = (el: HTMLElement | null) => {
+    readout.element = el
+    renderClock()
+}
+language$.onChange(renderClock)
+
 const clock = () => {
     const round = round$.peek()
     if (!round) return (readout.running = false)
     const phase = ui$.phase.peek()
     const time = elapsed(round)
-    const text = (time / 1000).toFixed(2).padStart(5, '0')
-    if (text !== readout.text) {
-        readout.text = text
-        const el = $('[data-clock]')
-        if (el) el.textContent = text
+    const digits = (time / 1000).toFixed(2).padStart(5, '0')
+    if (digits !== readout.digits) {
+        readout.digits = digits
+        renderClock()
     }
     const spent = Math.min(1, time / (round.par * 2))
     const fill = $('[data-par-fill]')

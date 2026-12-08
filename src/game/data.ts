@@ -176,3 +176,41 @@ export const TIMING = {
 }
 
 export const BUMP = { column: 0.24, cursor: 0.2, anticipation: 3 }
+
+const germanText: Readonly<Record<string, string>> = {
+    bits: 'Bits',
+    ink: 'Tinte',
+    rose: 'Rosa',
+    mint: 'Mintgrün',
+    sky: 'Himmelblau',
+    amber: 'Bernstein',
+
+    latin: 'Latein',
+    digits: 'Ziffern',
+    sigils: 'Sonderzeichen',
+    syntax: 'Syntax',
+    greek: 'Griechisch',
+    arrows: 'Pfeile',
+    shapes: 'Formen',
+    logic: 'Logik',
+    box: 'Rahmenzeichen',
+    emoji: 'Emoji',
+
+    pair: 'Paar',
+    three: 'Drilling',
+    four: 'Vierling',
+    five: 'Fünfling',
+    six: 'Sechsling',
+    seven: 'Siebenling',
+    eight: 'Achtling',
+    flush: 'Flush',
+    'full house': 'Full House',
+    'two pair': 'Zwei Paare',
+    spectrum: 'Spektrum',
+    plain: 'Nur Tinte',
+    linked: 'Verbunden',
+}
+
+/** Translate display labels only; gameplay and saves always use the canonical values. */
+export const gameText = (english: string, language: 'en' | 'de'): string =>
+    language === 'de' && Object.hasOwn(germanText, english) ? germanText[english]! : english
